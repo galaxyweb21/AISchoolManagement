@@ -1,8 +1,0 @@
-<div class="table-responsive"><table class="table table-hover align-middle">
-  <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}<th class="text-end">Actions</th></tr></thead>
-  <tbody>{% for row in rows %}<tr style="--i:{{ forloop.counter0 }}">
-    {% for c in row.cells %}<td>{% if forloop.first %}{% if row.detail %}<a class="fw-semibold text-decoration-none" href="{{ row.detail }}">{{ c }}</a>{% else %}<span class="fw-semibold">{{ c }}</span>{% endif %}{% else %}{{ c }}{% endif %}</td>{% endfor %}
-    <td class="text-end text-nowrap">{% include 'crud/_row_actions.html' %}</td></tr>
-  {% empty %}<tr><td colspan="99" class="empty-state"><i class="bi bi-inbox fs-1 d-block mb-2"></i>Nothing here yet.</td></tr>{% endfor %}</tbody>
-</table></div>
-{% include 'crud/_pager.html' %}

@@ -1,8 +1,0 @@
-{% load ui %}<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#f3f5fb;font-family:Arial,Helvetica,sans-serif}td{font-family:Arial,Helvetica,sans-serif}.kv td{padding:7px 0;border-bottom:1px solid #eef0f6;font-size:14px}.kv td+td{text-align:right;font-weight:bold}.btn{display:inline-block;background:#4f46e5;color:#fff!important;padding:10px 20px;border-radius:10px;text-decoration:none;font-weight:bold}.muted{color:#64748b;font-size:12px}</style></head><body>
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5fb"><tr><td align="center" style="padding:24px 12px">
-<table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border-radius:16px;overflow:hidden;color:#1e293b">
-<tr><td style="height:5px;background:#fcd116;border-bottom:5px solid #006b3f"></td></tr>
-<tr><td style="padding:22px 28px;background:#4f46e5;color:#fff"><div style="font-size:20px;font-weight:bold">{{ org.name }}</div><div style="opacity:.9;margin-top:4px">{% block title %}{% endblock %}</div></td></tr>
-<tr><td style="padding:24px 28px;font-size:14px;line-height:1.6">{% block content %}{% endblock %}</td></tr>
-<tr><td style="padding:16px 28px;background:#f8fafc" class="muted">{{ org.name }}{% if org.address %} · {{ org.address }}{% endif %}{% if org.phone %} · {{ org.phone }}{% endif %}{% if org.email %} · {{ org.email }}{% endif %}<br><span>Sent by</span> Akwaaba AI v{{ version }}</td></tr>
-</table></td></tr></table></body></html>

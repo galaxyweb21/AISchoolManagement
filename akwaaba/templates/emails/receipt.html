@@ -1,8 +1,0 @@
-{% extends "emails/base.html" %}{% load ui %}
-{% block title %}<span>Payment received</span> · {{ p.reference }}{% endblock %}
-{% block content %}
-<p><span>Thank you! We have received your payment.</span></p>
-<table class="kv" width="100%" cellspacing="0">
-<tr><td>Amount</td><td>GH₵ {{ p.amount|money }}</td></tr><tr><td>Method</td><td>{{ p.get_method_display }}</td></tr>
-<tr><td>Invoice</td><td>{{ inv.number }}</td></tr><tr><td>Balance due</td><td>GH₵ {{ inv.balance|money }}</td></tr></table>
-{% endblock %}

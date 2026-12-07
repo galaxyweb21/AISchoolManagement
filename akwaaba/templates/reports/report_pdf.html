@@ -1,5 +1,0 @@
-{% load ui %}<html><head><meta charset="utf-8"><style>@page{size:A4;margin:1.5cm}body{font-family:Helvetica;font-size:9.5pt;color:#1e293b}h1{color:#4f46e5;font-size:18pt;margin:0}
-table{width:100%;border-collapse:collapse}th{background:#4f46e5;color:#fff;padding:5px;text-align:left}td{padding:5px;border-bottom:1px solid #e2e8f0}.m{color:#64748b}</style></head><body>
-<h1>{{ rep.title }}</h1><p class="m">{{ org.name }} · {{ start|date:"d M Y" }} – {{ end|date:"d M Y" }}</p>
-<p>{% for l, v in rep.summary %}<b>{{ l }}:</b> {{ v|pdfsafe }} &nbsp;&nbsp; {% endfor %}</p>
-<table><tr>{% for c in rep.columns %}<th>{{ c|pdfsafe }}</th>{% endfor %}</tr>{% for r in rep.rows %}<tr>{% for c in r %}<td>{{ c|pdfsafe }}</td>{% endfor %}</tr>{% endfor %}</table></body></html>

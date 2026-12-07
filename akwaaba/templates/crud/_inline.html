@@ -1,8 +1,0 @@
-<div class="card h-100 reveal">
-  <div class="card-header d-flex justify-content-between align-items-center"><h6 class="mb-0">{{ title }}</h6>
-    {% if blk.add_url %}<button class="btn btn-sm btn-primary" data-modal-url="{{ blk.add_url }}"><i class="bi bi-plus-lg"></i> Add</button>{% endif %}</div>
-  <div class="table-responsive"><table class="table table-sm align-middle">
-    <thead><tr>{% for h in blk.headers %}<th>{{ h }}</th>{% endfor %}<th></th></tr></thead>
-    <tbody>{% for row in blk.rows %}<tr>{% for c in row.cells %}<td>{{ c }}</td>{% endfor %}<td class="text-end text-nowrap">{% include 'crud/_row_actions.html' %}</td></tr>
-    {% empty %}<tr><td colspan="99" class="empty-state py-4">No records yet.</td></tr>{% endfor %}</tbody></table></div>
-</div>
