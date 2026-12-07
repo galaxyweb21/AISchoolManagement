@@ -1,0 +1,106 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Label Templates · {{ business.name }}{% endblock %}
+
+{% block main_content %}
+<div style="margin-left: 280px; padding: 100px 24px 40px 24px; min-height: 100vh; background-color: var(--bg-main, #f8fafc);">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main, #0f172a); margin: 0;">Label Templates</h1>
+            <p style="margin: 5px 0 0; color: var(--text-muted, #64748b); font-size: 14px;">Manage reusable barcode and price label layouts.</p>
+        </div>
+        <a href="{% url 'template_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i> Create Template
+        </a>
+    </div>
+
+    {% include 'partials/_alerts.html' %}
+
+    <!-- KPI CARDS -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm" style="border-radius: 12px; background: var(--bg-card, #fff);">
+                <div class="card-body p-4">
+                    <div class="text-muted text-uppercase fw-bold" style="font-size: 11px;">Total Templates</div>
+                    <div class="fw-800" style="font-size: 28px; color: var(--text-main, #0f172a);">{{ tcount }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm" style="border-radius: 12px; background: var(--bg-card, #fff);">
+                <div class="card-body p-4">
+                    <div class="text-muted text-uppercase fw-bold" style="font-size: 11px;">Default Template</div>
+                    <div class="fw-800" style="font-size: 28px; color: var(--text-main, #0f172a);">{{ is_default|default:"0" }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN TABLE -->
+    <div class="card border-0 shadow-sm" style="border-radius: 16px; background: var(--bg-card, #fff);">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4 text-uppercase" style="font-size: 12px; font-weight: 700; color: var(--text-muted, #64748b);">Name</th>
+                        <th class="text-uppercase" style="font-size: 12px; font-weight: 700; color: var(--text-muted, #64748b);">Type</th>
+                        <th class="text-uppercase" style="font-size: 12px; font-weight: 700; color: var(--text-muted, #64748b);">Size</th>
+                        <th class="text-uppercase" style="font-size: 12px; font-weight: 700; color: var(--text-muted, #64748b);">Columns</th>
+                        <th class="text-uppercase" style="font-size: 12px; font-weight: 700; color: var(--text-muted, #64748b);">Status</th>
+                        <th class="text-end pe-4 text-uppercase" style="font-size: 12px; font-weight: 700; color: var(--text-muted, #64748b);">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in templates %}
+                    <tr>
+                        <td class="ps-4"><strong style="color: var(--text-main, #0f172a);">{{ t.name }}</strong></td>
+                        <td class="text-muted">{{ t.get_code_type_display }}</td>
+                        <td class="text-muted">{{ t.width_mm }} × {{ t.height_mm }} mm</td>
+                        <td class="text-muted">{{ t.columns }}</td>
+                        <td>
+                            {% if t.is_default %}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">Default</span>
+                            {% else %}
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25">Standard</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            <div class="d-flex justify-content-end gap-2">
+                                <a href="{% url 'template_edit' t.id %}" class="btn btn-sm btn-light text-primary border" title="Edit">
+                                    <i class="fas fa-pen"></i>
+                                </a>
+                                <form method="post" action="{% url 'template_delete' t.id %}" onsubmit="return confirm('Delete this template?');" style="margin: 0;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-light text-danger border" title="Delete">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <i class="fas fa-tags text-muted mb-3" style="font-size: 48px; opacity: 0.3;"></i>
+                            <h5 class="text-muted">No Label Templates</h5>
+                            <p class="text-muted mb-3">Create your first reusable label template.</p>
+                            <a href="{% url 'template_create' %}" class="btn btn-primary">Create Template</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <a href="{% url 'select' %}" class="text-decoration-none fw-bold" style="color: var(--primary, #6366f1);">
+            <i class="fas fa-arrow-left me-1"></i> Back to Print Labels
+        </a>
+    </div>
+</div>
+{% include "partials/_pagination.html" with page_obj=page_obj %}
+
+{% endblock %}

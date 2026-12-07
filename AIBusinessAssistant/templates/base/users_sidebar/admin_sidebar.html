@@ -1,0 +1,726 @@
+{% load static %}
+{% if request.user.is_authenticated %}
+
+<style>
+:root {
+    --sidebar-width: 280px;
+    --sidebar-mini: 70px;
+    --sidebar-bg: #0f172a;
+    --sidebar-border: rgba(255, 255, 255, 0.06);
+}
+
+.main-sidebar {
+    position: fixed;
+    top: 0; left: 0;
+    width: var(--sidebar-width);
+    height: 100vh;
+    background: var(--sidebar-bg);
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--sidebar-border);
+    transition: width var(--speed) var(--ease), left var(--speed) var(--ease);
+    overflow: hidden;
+    z-index: 1055;
+}
+body.sidebar-collapse .main-sidebar { width: var(--sidebar-mini); }
+
+.brand-link {
+    height: var(--topbar-height);
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 18px;
+    color: #fff; text-decoration: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    flex-shrink: 0;
+}
+.brand-logo {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    color: #fff; font-size: 18px;
+    flex-shrink: 0;
+}
+.brand-info { display: flex; flex-direction: column; transition: var(--speed) var(--ease); }
+.brand-title { color: #fff; font-weight: 700; font-size: 15px; }
+.brand-sub { color: #94a3b8; font-size: 11px; }
+body.sidebar-collapse .brand-info { opacity: 0; width: 0; overflow: hidden; }
+
+.sidebar {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 14px 10px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+.sidebar::-webkit-scrollbar { width: 6px; }
+.sidebar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 50px;
+}
+
+.sidebar-profile {
+    position: relative; overflow: hidden;
+    border-radius: 12px; margin-bottom: 14px;
+    background: #16213b;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+.profile-cover { height: 44px; background: linear-gradient(135deg, #6366f1, #4338ca, #2563eb); }
+.profile-body {
+    padding: 0 12px 12px;
+    display: flex; align-items: center; gap: 10px;
+}
+.profile-avatar {
+    width: 44px; height: 44px; margin-top: -18px;
+    border-radius: 10px; background: #fff;
+    overflow: hidden; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 15px; color: #4f46e5;
+    border: 3px solid #16213b;
+    position: relative;
+}
+.profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.status-dot {
+    position: absolute; right: 2px; bottom: 2px;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #22c55e;
+    border: 2px solid #16213b;
+}
+.profile-info { min-width: 0; }
+.profile-name {
+    color: #fff; font-weight: 600; font-size: 12.5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.profile-role { margin-top: 2px; color: #94a3b8; font-size: 11px; }
+body.sidebar-collapse .profile-info,
+body.sidebar-collapse .profile-cover { display: none; }
+body.sidebar-collapse .profile-body { padding: 10px 0; justify-content: center; }
+body.sidebar-collapse .profile-avatar { margin-top: 0; }
+
+/* Sidebar navigation search — refined enterprise control */
+.sidebar-search-modern { margin: 4px 0 16px; padding: 0 1px; width: 100%; }
+.sidebar-search-modern .search-box {
+    min-height: 46px !important; width: 100%; box-sizing: border-box;
+    display: flex !important; align-items: center !important; gap: 11px !important;
+    padding: 0 12px !important; border-radius: 13px !important;
+    background: #111f35 !important;
+    border: 1px solid #263a56 !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 4px 12px rgba(2,6,23,.12) !important;
+    transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+.sidebar-search-modern .search-box:focus-within {
+    background: #142640 !important; border-color: #7184ff !important;
+    box-shadow: 0 0 0 3px rgba(99,102,241,.19), 0 7px 18px rgba(2,6,23,.2) !important;
+}
+.sidebar-search-modern .search-box > i {
+    width: 16px; flex: 0 0 16px; text-align: center;
+    color: #8da3c1 !important; font-size: 13px !important;
+}
+.sidebar-search-modern .search-box:focus-within > i { color: #a5b4fc !important; }
+.sidebar-search-modern .search-box input#sidebarSearch {
+    display: block !important; flex: 1 1 auto !important; width: 100% !important;
+    min-width: 0 !important; height: 44px !important; margin: 0 !important; padding: 0 !important;
+    border: 0 !important; border-radius: 0 !important; outline: 0 !important;
+    background: transparent !important; box-shadow: none !important;
+    color: #f8fafc !important; font-size: 12.5px !important; font-weight: 500 !important;
+    line-height: normal !important;
+}
+.sidebar-search-modern .search-box input#sidebarSearch::placeholder { color: #91a2bb !important; opacity: 1; }
+.sidebar-search-modern .search-box input#sidebarSearch:focus { outline: 0 !important; box-shadow: none !important; }
+.sidebar-search-modern .search-box .search-clear {
+    flex: 0 0 24px; width: 24px !important; height: 24px !important; margin: 0 !important;
+    padding: 0 !important; border: 0 !important; border-radius: 7px !important;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #a8b6ca !important; background: transparent !important;
+    opacity: 0; visibility: hidden; transition: .16s ease;
+}
+.sidebar-search-modern .search-box.has-value .search-clear { opacity: 1; visibility: visible; }
+.sidebar-search-modern .search-box .search-clear:hover { color: #fff !important; background: rgba(148,163,184,.2) !important; }
+.sidebar-search-modern .search-box .search-shortcut {
+    flex: 0 0 auto; padding: 2px 6px; border: 1px solid #344761;
+    border-radius: 5px; color: #9aabc2; background: rgba(15,23,42,.48);
+    font-size: 10px; line-height: 1.3; font-weight: 700;
+}
+@media (max-width: 991px) {
+    .sidebar-search-modern .search-box { min-height: 44px !important; }
+}
+.search-box {
+    min-height: 43px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 11px;
+    border-radius: 12px;
+    background: linear-gradient(145deg, rgba(30, 41, 59, .98), rgba(22, 33, 59, .98));
+    border: 1px solid rgba(148, 163, 184, .16);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 5px 14px rgba(2,6,23,.12);
+    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.search-box:focus-within {
+    border-color: rgba(129, 140, 248, .8);
+    background: #192846;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, .17), 0 8px 20px rgba(2,6,23,.16);
+}
+.search-box > i { color: #94a3b8; font-size: 14px; flex-shrink: 0; transition: color .18s ease; }
+.search-box:focus-within > i { color: #a5b4fc; }
+.search-box input {
+    flex: 1; min-width: 0; height: 40px; padding: 0;
+    border: 0 !important; outline: none !important; box-shadow: none !important;
+    background: transparent !important; color: #f8fafc !important;
+    font-size: 12.5px; font-weight: 500;
+}
+.search-box input::placeholder { color: #8492a8; opacity: 1; }
+.search-box .search-clear {
+    width: 23px; height: 23px; padding: 0; border: 0; border-radius: 7px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #94a3b8; background: transparent; font-size: 11px;
+    opacity: 0; visibility: hidden; transition: .16s ease;
+}
+.search-box.has-value .search-clear { opacity: 1; visibility: visible; }
+.search-box .search-clear:hover { color: #fff; background: rgba(148,163,184,.18); }
+.search-box .search-shortcut {
+    flex-shrink: 0; padding: 2px 6px; border: 1px solid rgba(148,163,184,.2);
+    border-radius: 5px; color: #8492a8; background: rgba(15,23,42,.38);
+    font-size: 10px; line-height: 1.3; font-weight: 700;
+}
+body.sidebar-collapse .sidebar-search-modern { display: none; }
+
+.quick-actions {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 8px; margin-bottom: 16px;
+}
+.quick-actions a {
+    height: 44px; border-radius: 12px;
+    background: #172554;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; transition: var(--speed) var(--ease);
+    font-size: 14px;
+}
+.quick-actions a:hover { background: #4f46e5; transform: translateY(-3px); }
+body.sidebar-collapse .quick-actions { display: none; }
+
+.sidebar-menu { list-style: none; padding: 0; margin: 0; }
+.sidebar-menu > li { margin-bottom: 2px; }
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    color: #94a3b8 !important;
+    transition: var(--speed) var(--ease);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+}
+.nav-link:hover {
+    color: #fff !important;
+    background: rgba(255, 255, 255, 0.05);
+    transform: translateX(2px);
+}
+.nav-link.active {
+    color: #fff !important;
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+}
+.nav-link.active .menu-icon { background: rgba(255, 255, 255, 0.15); }
+
+.menu-icon {
+    width: 30px; height: 30px; min-width: 30px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    font-size: 13px;
+    transition: var(--speed) var(--ease);
+}
+.menu-text { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+
+.modern-header {
+    padding: 12px 12px 6px;
+    color: #475569;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+body.sidebar-collapse .modern-header { display: none; }
+
+.right {
+    margin-left: auto; flex-shrink: 0;
+    font-size: 10px; transition: var(--speed) var(--ease);
+    color: #475569;
+}
+.menu-open > .nav-link > .right { transform: rotate(90deg); }
+body.sidebar-collapse .right { display: none; }
+
+.submenu {
+    display: block;
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    margin-left: 18px;
+    padding-left: 14px;
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+    transition: max-height .3s ease, opacity .25s ease;
+    list-style: none;
+}
+.menu-open > .submenu {
+    max-height: 600px;
+    opacity: 1;
+    margin-top: 4px;
+    padding-top: 2px;
+    padding-bottom: 4px;
+}
+.submenu .nav-link {
+    min-height: 34px;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12.5px;
+    gap: 8px;
+}
+.submenu .nav-link::before {
+    content: "";
+    width: 4px; height: 4px; border-radius: 50%;
+    background: currentColor;
+    opacity: 0.5;
+    flex-shrink: 0;
+}
+body.sidebar-collapse .submenu { display: none; }
+
+.menu-badge {
+    min-width: 22px; height: 20px; padding: 0 7px;
+    border-radius: 30px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #ef4444; color: #fff;
+    font-size: 10px; font-weight: 700;
+    flex-shrink: 0;
+}
+.menu-badge.success { background: #10b981; }
+.menu-badge.warning { background: #f59e0b; }
+.menu-badge.info { background: #3b82f6; }
+body.sidebar-collapse .menu-badge { display: none; }
+
+.sidebar-footer {
+    flex-shrink: 0;
+    padding: 12px 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    background: var(--sidebar-bg);
+}
+.footer-version {
+    display: flex; justify-content: space-between;
+    color: #94a3b8; font-size: 11px;
+}
+.system-status { display: flex; align-items: center; gap: 8px; }
+.status-dot-live {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #10b981;
+    animation: pulse 2s infinite;
+}
+@keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+}
+body.sidebar-collapse .footer-version span:first-child { display: none; }
+
+body.sidebar-collapse .nav-link { justify-content: center; padding: 8px; }
+body.sidebar-collapse .menu-icon {
+    margin: 0;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+body.sidebar-collapse .menu-text { display: none; }
+
+/* Collapsed tooltip */
+body.sidebar-collapse .nav-link[data-title] { position: relative; }
+body.sidebar-collapse .nav-link[data-title]:hover::after {
+    content: attr(data-title);
+    position: absolute;
+    left: 64px; top: 50%; transform: translateY(-50%);
+    background: #111827; color: #fff;
+    padding: 6px 12px; border-radius: 8px;
+    font-size: 12px; white-space: nowrap;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    z-index: 9999;
+    pointer-events: none;
+}
+
+/* Mobile */
+.sidebar-overlay {
+    position: fixed; inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(3px);
+    opacity: 0; visibility: hidden;
+    transition: var(--speed) var(--ease);
+    z-index: 1040;
+}
+body.sidebar-open .sidebar-overlay { opacity: 1; visibility: visible; }
+
+@media (max-width: 991px) {
+    .main-sidebar {
+        left: -280px;
+        top: var(--topbar-height);
+        height: calc(100vh - var(--topbar-height));
+    }
+    body.sidebar-open .main-sidebar { left: 0; }
+    .main-sidebar { width: 280px; }
+    body.sidebar-collapse .main-sidebar { width: 280px; }
+}
+</style>
+
+<aside class="main-sidebar">
+    <a href="{% url 'index' %}" class="brand-link">
+        <div class="brand-logo"><i class="fas fa-brain"></i></div>
+        <div class="brand-info">
+            <span class="brand-title">Business Assistant</span>
+            <span class="brand-sub">Smart ERP Platform</span>
+        </div>
+    </a>
+
+    <div class="sidebar">
+        <div class="sidebar-profile">
+            <div class="profile-cover"></div>
+            <div class="profile-body">
+                <div class="profile-avatar">
+                    {% if business and business.logo %}
+                        <img src="{{ business.logo.url }}" alt="{{ business.name }}">
+                    {% else %}
+                        {{ business.name|default:"AI"|slice:":2"|upper }}
+                    {% endif %}
+                    <span class="status-dot"></span>
+                </div>
+                <div class="profile-info">
+                    <div class="profile-name">
+                        {% if business %}{{ business.name }}{% else %}{{ request.user.get_full_name|default:request.user.username }}{% endif %}
+                    </div>
+                    <div class="profile-role">
+                        {% if staff %}{{ staff.get_role_type_display|default:staff.role_type }}{% else %}Staff{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-search-modern">
+            <div class="search-box" role="search">
+                <i class="fas fa-search" aria-hidden="true"></i>
+                <input id="sidebarSearch" type="search" placeholder="Search navigation..." autocomplete="off" aria-label="Search sidebar navigation">
+                <button class="search-clear" id="sidebarSearchClear" type="button" aria-label="Clear menu search" title="Clear search"><i class="fas fa-times"></i></button>
+                <span class="search-shortcut" aria-hidden="true">/</span>
+            </div>
+        </div>
+
+        <div class="quick-actions">
+            <a href="{% url 'inventory' %}" title="Add product"><i class="fas fa-plus"></i></a>
+            <a href="{% url 'sales' %}" title="New sale"><i class="fas fa-cash-register"></i></a>
+            <a href="{% url 'customers' %}" title="Customers"><i class="fas fa-user-plus"></i></a>
+            <a href="{% url 'create_purchase' %}" title="New purchase"><i class="fas fa-bolt"></i></a>
+        </div>
+
+        <ul class="sidebar-menu" id="sidebarMenu">
+
+            <!-- Dashboard -->
+            <li>
+                <a href="{% url 'index' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'index' or request.resolver_match.url_name == 'accounts_index' %}active{% endif %}"
+                   data-title="Dashboard">
+                    <span class="menu-icon"><i class="fas fa-chart-pie"></i></span>
+                    <span class="menu-text">Dashboard</span>
+                </a>
+            </li>
+
+            <!-- Staff -->
+            <li class="has-submenu {% if request.resolver_match.url_name == 'register_staff' or request.resolver_match.url_name == 'staff_list' or request.resolver_match.url_name == 'update_staff' %}menu-open{% endif %}">
+                <button type="button" class="nav-link" data-toggle-submenu>
+                    <span class="menu-icon"><i class="fas fa-users"></i></span>
+                    <span class="menu-text">Staff</span>
+                    <i class="right fas fa-chevron-right"></i>
+                </button>
+                <ul class="submenu">
+                    <li>
+                        <a href="{% url 'register_staff' %}"
+                           class="nav-link {% if request.resolver_match.url_name == 'register_staff' %}active{% endif %}">
+                            Add Staff
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'staff_list' %}"
+                           class="nav-link {% if request.resolver_match.url_name == 'staff_list' or request.resolver_match.url_name == 'update_staff' %}active{% endif %}">
+                            View Staff
+                        </a>
+                    </li>
+                </ul>
+            </li>
+
+            <!-- Suppliers -->
+            <li class="has-submenu {% if request.resolver_match.url_name == 'create_supplier' or request.resolver_match.url_name == 'supplier_list' or request.resolver_match.url_name == 'supplier_detail' or request.resolver_match.url_name == 'supplier_payment_history' %}menu-open{% endif %}">
+                <button type="button" class="nav-link" data-toggle-submenu>
+                    <span class="menu-icon"><i class="fas fa-truck"></i></span>
+                    <span class="menu-text">Suppliers</span>
+                    <i class="right fas fa-chevron-right"></i>
+                </button>
+                <ul class="submenu">
+                    <li><a href="{% url 'create_supplier' %}" class="nav-link {% if request.resolver_match.url_name == 'create_supplier' %}active{% endif %}">Add Supplier</a></li>
+                    <li><a href="{% url 'supplier_list' %}" class="nav-link {% if request.resolver_match.url_name == 'supplier_list' %}active{% endif %}">View Suppliers</a></li>
+                    <li><a href="{% url 'supplier_payment_history' %}" class="nav-link {% if request.resolver_match.url_name == 'supplier_payment_history' %}active{% endif %}">Payment History</a></li>
+                </ul>
+            </li>
+
+            <!-- Purchases -->
+            <li class="has-submenu {% if request.resolver_match.url_name == 'create_purchase' or request.resolver_match.url_name == 'purchase_list' or request.resolver_match.url_name == 'view_purchase' %}menu-open{% endif %}">
+                <button type="button" class="nav-link" data-toggle-submenu>
+                    <span class="menu-icon"><i class="fas fa-shopping-cart"></i></span>
+                    <span class="menu-text">Purchases</span>
+                    <i class="right fas fa-chevron-right"></i>
+                </button>
+                <ul class="submenu">
+                    <li><a href="{% url 'create_purchase' %}" class="nav-link {% if request.resolver_match.url_name == 'create_purchase' %}active{% endif %}">New Purchase</a></li>
+                    <li><a href="{% url 'purchase_list' %}" class="nav-link {% if request.resolver_match.url_name == 'purchase_list' or request.resolver_match.url_name == 'view_purchase' %}active{% endif %}">All Purchases</a></li>
+                </ul>
+            </li>
+
+            <!-- Inventory -->
+            <li class="has-submenu {% if request.resolver_match.url_name == 'category_list' or request.resolver_match.url_name == 'inventory' or request.resolver_match.url_name == 'view_inventory' or request.resolver_match.url_name == 'inventory_history' or request.resolver_match.url_name == 'expiry_dashboard' or request.resolver_match.url_name == 'add_batch' or request.resolver_match.url_name == 'warehouse_list' or request.resolver_match.url_name == 'transfer_list' or request.resolver_match.url_name == 'template_list' or request.resolver_match.url_name == 'select' %}menu-open{% endif %}">
+                <button type="button" class="nav-link" data-toggle-submenu>
+                    <span class="menu-icon"><i class="fas fa-boxes"></i></span>
+                    <span class="menu-text">
+                        Inventory
+                        {% if low_stock_count %}
+                            <span class="menu-badge" data-badge="low_stock_count">{{ low_stock_count|default:"0" }}</span>
+                        {% endif %}
+                    </span>
+                    <i class="right fas fa-chevron-right"></i>
+                </button>
+                <ul class="submenu">
+                    <li><a href="{% url 'category_list' %}" class="nav-link {% if request.resolver_match.url_name == 'category_list' %}active{% endif %}">Categories</a></li>
+                    <li><a href="{% url 'inventory' %}" class="nav-link {% if request.resolver_match.url_name == 'inventory' %}active{% endif %}">Add Product</a></li>
+                    <li><a href="{% url 'view_inventory' %}" class="nav-link {% if request.resolver_match.url_name == 'view_inventory' or request.resolver_match.url_name == 'update_inventory' %}active{% endif %}">All Inventory</a></li>
+                    <li><a href="{% url 'inventory_history' %}" class="nav-link {% if request.resolver_match.url_name == 'inventory_history' %}active{% endif %}">History</a></li>
+                    <li>
+                        <a href="{% url 'expiry_dashboard' %}"
+                           class="nav-link {% if request.resolver_match.url_name == 'expiry_dashboard' or request.resolver_match.url_name == 'add_batch' %}active{% endif %}">
+                            Expiry Management
+                            {% if expiring_batches_count %}
+                                <span class="menu-badge warning" data-badge="expiring_batches_count">{{ expiring_batches_count }}</span>
+                            {% endif %}
+                        </a>
+                    </li>
+                    <li><a href="{% url 'warehouse_list' %}" class="nav-link {% if request.resolver_match.url_name == 'warehouse_list' %}active{% endif %}">Warehouses</a></li>
+                    <li><a href="{% url 'transfer_list' %}" class="nav-link {% if request.resolver_match.url_name == 'transfer_list' %}active{% endif %}">Stock Transfers</a></li>
+                    <li><a href="{% url 'select' %}" class="nav-link {% if request.resolver_match.url_name == 'select' or request.resolver_match.url_name == 'print' %}active{% endif %}">Print Labels</a></li>
+                    <li><a href="{% url 'template_list' %}" class="nav-link {% if request.resolver_match.url_name == 'template_list' or request.resolver_match.url_name == 'template_create' or request.resolver_match.url_name == 'template_edit' %}active{% endif %}">Label Templates</a></li>
+                </ul>
+            </li>
+
+            <!-- Sales -->
+            <li class="has-submenu {% if request.resolver_match.url_name == 'sales' or request.resolver_match.url_name == 'view_sales' or request.resolver_match.url_name == 'tax_list' or request.resolver_match.url_name == 'discount_list' %}menu-open{% endif %}">
+                <button type="button" class="nav-link" data-toggle-submenu>
+                    <span class="menu-icon"><i class="fas fa-cash-register"></i></span>
+                    <span class="menu-text">
+                        Sales
+                        {% if pending_sales %}
+                            <span class="menu-badge warning" data-badge="pending_sales">{{ pending_sales|default:"0" }}</span>
+                        {% endif %}
+                    </span>
+                    <i class="right fas fa-chevron-right"></i>
+                </button>
+                <ul class="submenu">
+                    <li><a href="{% url 'sales' %}" class="nav-link {% if request.resolver_match.url_name == 'sales' %}active{% endif %}">New Sale (POS)</a></li>
+                    <li><a href="{% url 'view_sales' %}" class="nav-link {% if request.resolver_match.url_name == 'view_sales' %}active{% endif %}">Sales History</a></li>
+                    <li><a href="{% url 'tax_list' %}" class="nav-link {% if request.resolver_match.url_name == 'tax_list' %}active{% endif %}">Taxes</a></li>
+                    <li><a href="{% url 'discount_list' %}" class="nav-link {% if request.resolver_match.url_name == 'discount_list' %}active{% endif %}">Discounts</a></li>
+                </ul>
+            </li>
+
+            <!-- Customers -->
+            <li>
+                <a href="{% url 'customers' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'customers' or request.resolver_match.url_name == 'customers_purchase' %}active{% endif %}"
+                   data-title="Customers">
+                    <span class="menu-icon"><i class="fas fa-user-friends"></i></span>
+                    <span class="menu-text">
+                        Customers
+                        {% if customer_count %}
+                            <span class="menu-badge info" data-badge="customer_count">{{ customer_count|default:"0" }}</span>
+                        {% endif %}
+                    </span>
+                </a>
+            </li>
+
+            <li class="modern-header">ACCOUNT</li>
+
+            <li>
+                {% if staff and staff.role_type == 'Admin' %}
+                    <a href="{% url 'business_profile' %}"
+                       class="nav-link {% if request.resolver_match.url_name == 'business_profile' %}active{% endif %}"
+                       data-title="Business Profile">
+                        <span class="menu-icon"><i class="fas fa-building"></i></span>
+                        <span class="menu-text">Business Profile</span>
+                    </a>
+                {% else %}
+                    <a href="{% url 'staff_profile' %}"
+                       class="nav-link {% if request.resolver_match.url_name == 'staff_profile' %}active{% endif %}"
+                       data-title="Staff Profile">
+                        <span class="menu-icon"><i class="fas fa-user-cog"></i></span>
+                        <span class="menu-text">Staff Profile</span>
+                    </a>
+                {% endif %}
+            </li>
+
+            <li>
+                <a href="{% url 'change_password' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'change_password' %}active{% endif %}"
+                   data-title="Change Password">
+                    <span class="menu-icon"><i class="fas fa-lock"></i></span>
+                    <span class="menu-text">Change Password</span>
+                </a>
+            </li>
+
+            <li>
+                <form method="post" action="{% url 'user-logout' %}" class="sidebar-logout-form">
+                    {% csrf_token %}
+                    <button type="submit" class="nav-link"
+                            data-title="Logout"
+                            style="color: #f87171 !important;">
+                        <span class="menu-icon" style="background: rgba(239, 68, 68, 0.1);">
+                            <i class="fas fa-sign-out-alt" style="color: #ef4444;"></i>
+                        </span>
+                        <span class="menu-text">Logout</span>
+                    </button>
+                </form>
+            </li>
+
+        </ul>
+    </div>
+
+    <div class="sidebar-footer">
+        <div class="footer-version">
+            <div class="system-status">
+                <span class="status-dot-live"></span>
+                <span>Online</span>
+            </div>
+            <span>v3.0</span>
+        </div>
+    </div>
+</aside>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    // --- Submenu toggle with localStorage persistence ---
+    const KEY_PREFIX = 'sidebar-submenu:';
+    const submenuButtons = document.querySelectorAll('[data-toggle-submenu]');
+
+    submenuButtons.forEach((btn) => {
+        const parent = btn.closest('.has-submenu');
+        if (!parent) return;
+
+        // derive a stable key from the submenu's first link
+        const firstLink = parent.querySelector('.submenu a');
+        const key = KEY_PREFIX + (firstLink ? firstLink.getAttribute('href') : Math.random());
+
+        // restore persisted state only if parent wasn't already marked open by server
+        if (!parent.classList.contains('menu-open') && localStorage.getItem(key) === '1') {
+            parent.classList.add('menu-open');
+        }
+
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            parent.classList.toggle('menu-open');
+            if (parent.classList.contains('menu-open')) {
+                localStorage.setItem(key, '1');
+            } else {
+                localStorage.removeItem(key);
+            }
+        });
+    });
+
+    // --- Sidebar search ---
+    const search = document.getElementById('sidebarSearch');
+    const searchBox = search ? search.closest('.search-box') : null;
+    const clearSearch = document.getElementById('sidebarSearchClear');
+    const runSidebarSearch = () => {
+        if (!search) return;
+        const q = search.value.toLocaleLowerCase().trim();
+        if (searchBox) searchBox.classList.toggle('has-value', Boolean(q));
+        document.querySelectorAll('#sidebarMenu > li').forEach((li) => {
+            if (li.classList.contains('modern-header')) return;
+            const txt = (li.innerText || '').toLocaleLowerCase();
+            const match = !q || txt.includes(q);
+            li.style.display = match ? '' : 'none';
+            // Reveal matching submenu entries while searching.
+            if (q && match && li.classList.contains('has-submenu')) li.classList.add('menu-open');
+        });
+    };
+    if (search) {
+        search.addEventListener('input', runSidebarSearch);
+        search.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                search.value = '';
+                runSidebarSearch();
+                search.blur();
+            }
+        });
+        if (clearSearch) clearSearch.addEventListener('click', () => {
+            search.value = '';
+            runSidebarSearch();
+            search.focus();
+        });
+        // Slash focuses the navigation search unless the user is typing in a field.
+        document.addEventListener('keydown', (event) => {
+            const target = event.target;
+            const typing = target && (target.matches('input, textarea, select, [contenteditable="true"]'));
+            if (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                event.preventDefault();
+                search.focus();
+            }
+        });
+    }
+
+    // --- Mobile close on nav-link click ---
+    document.querySelectorAll('#sidebarMenu a.nav-link').forEach((link) => {
+        link.addEventListener('click', () => {
+            if (window.innerWidth <= 991) {
+                document.body.classList.remove('sidebar-open');
+            }
+        });
+    });
+
+    // --- Sidebar toggle button (navbar) ---
+    const toggle = document.getElementById('sidebarToggle');
+    if (toggle) {
+        toggle.addEventListener('click', function () {
+            if (window.innerWidth <= 991) {
+                document.body.classList.toggle('sidebar-open');
+            } else {
+                document.body.classList.toggle('sidebar-collapse');
+            }
+        });
+    }
+
+    // --- Sidebar badge poller ---
+    const countsUrl = "{% url 'sidebar_counts_api' %}";
+    if (countsUrl) {
+        const refresh = () => {
+            fetch(countsUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    if (!data) return;
+                    Object.keys(data).forEach(key => {
+                        document.querySelectorAll('[data-badge="' + key + '"]').forEach(el => {
+                            el.textContent = data[key];
+                        });
+                    });
+                })
+                .catch(() => {});
+        };
+        // poll every 45 seconds
+        setInterval(refresh, 45000);
+    }
+});
+</script>
+
+{% endif %}

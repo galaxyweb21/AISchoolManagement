@@ -1,0 +1,130 @@
+{% for product in products %}
+
+<div class="product-item"
+     data-product-id="{{ product.id }}"
+     data-category="{{ product.category.id|default:'' }}"
+     data-name="{{ product.product_name|lower }}"
+     data-barcode="{{ product.barcode|default:'' }}"
+     data-sku="{{ product.sku|default:'' }}">
+
+    <div class="enterprise-product-card
+                {% if product.stock_quantity <= 0 %}out-stock{% endif %}
+                {% if product.stock_quantity > 0 and product.minimum_stock and product.stock_quantity <= product.minimum_stock %}low-stock{% endif %}"
+         data-product-id="{{ product.id }}"
+         onclick="selectProduct(
+             '{{ product.id }}',
+             '{{ product.product_name|escapejs }}',
+             '{{ product.selling_price|default:0 }}',
+             '{{ product.stock_quantity|default:0 }}',
+             this
+         )">
+
+        <!-- PRODUCT IMAGE -->
+
+        <div class="product-image-area">
+
+            {% if product.product_image %}
+
+                <img src="{{ product.product_image.url }}" alt="{{ product.product_name }}">
+
+            {% else %}
+
+                <div class="product-placeholder">
+
+                    <i class="fas fa-box-open"></i>
+
+                </div>
+
+            {% endif %}
+
+            {% if product.stock_quantity <= 0 %}
+
+                <div class="stock-overlay">
+
+                    Out of Stock
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+        <!-- BODY -->
+
+        <div class="product-body">
+
+            <div class="product-info">
+
+                <h4 class="product-title">
+
+                    {{ product.product_name }}
+
+                </h4>
+
+                <div class="product-category">
+
+                    {{ product.category.name|default:"Uncategorized" }}
+
+                </div>
+
+                <div class="product-meta">
+
+                    <span>
+
+                        SKU:
+                        {{ product.sku|default:"-" }}
+
+                    </span>
+
+                    <span>
+
+                        {{ product.barcode|default:"No Barcode" }}
+
+                    </span>
+
+                </div>
+
+            </div>
+
+            <div class="product-footer">
+
+                <div>
+
+                    <div class="price">
+
+                        GH¢{{ product.selling_price }}
+
+                    </div>
+
+                    <div class="stock-count">{{ product.stock_quantity }} in stock</div>
+                    {% if product.track_stock %}
+                    {% with cap=product.maximum_stock|default:0 %}
+                    <div class="stock-level" role="img" aria-label="{{ product.stock_quantity }} units in stock">
+                        <div class="stock-level-track">
+                            {% if product.stock_quantity <= 0 %}<span class="stock-level-fill critical" style="width:0%"></span>
+                            {% elif product.minimum_stock and product.stock_quantity <= product.minimum_stock %}<span class="stock-level-fill low" style="width:{% if cap > 0 %}{% widthratio product.stock_quantity cap 100 %}{% else %}100{% endif %}%"></span>
+                            {% else %}<span class="stock-level-fill healthy" style="width:{% if cap > 0 %}{% widthratio product.stock_quantity cap 100 %}{% else %}100{% endif %}%"></span>{% endif %}
+                        </div>
+                    </div>
+                    {% endwith %}
+                    {% endif %}
+
+                </div>
+
+                <button type="button"
+                        class="add-cart-btn"
+                        aria-label="Add to cart">
+
+                    <i class="fas fa-plus"></i>
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endfor %}

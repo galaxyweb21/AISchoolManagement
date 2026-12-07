@@ -1,0 +1,1207 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Sales History · {{ business.name }}{% endblock %}
+
+{% block custom_css %}
+<style>
+/* =========================================================
+   SALES HISTORY
+   ========================================================= */
+.sh-wrapper { padding: 24px; padding-bottom: 60px; }
+
+/* ---------- Header ---------- */
+.sh-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+.sh-title h1 {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text-main);
+    margin: 0;
+    letter-spacing: -0.3px;
+}
+.sh-title p {
+    margin: 4px 0 0;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+.sh-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* ---------- KPI cards ---------- */
+.sh-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+}
+.sh-kpi {
+    position: relative;
+    padding: 20px 22px;
+    border-radius: 18px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    transition: 0.25s ease;
+}
+.sh-kpi:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.sh-kpi-icon {
+    position: absolute;
+    top: 18px; right: 18px;
+    width: 42px; height: 42px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    background: rgba(99,102,241,0.1);
+    color: var(--primary);
+}
+.sh-kpi.primary {
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    border: none;
+    color: #fff;
+}
+.sh-kpi.success {
+    background: linear-gradient(135deg, #10b981, #059669);
+    border: none;
+    color: #fff;
+}
+.sh-kpi.info {
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    border: none;
+    color: #fff;
+}
+.sh-kpi.primary .sh-kpi-icon,
+.sh-kpi.success .sh-kpi-icon,
+.sh-kpi.info .sh-kpi-icon {
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+}
+.sh-kpi-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: 0.85;
+    margin-bottom: 6px;
+}
+.sh-kpi-value {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+    line-height: 1.1;
+}
+
+/* ---------- Tabs ---------- */
+.sh-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    padding: 6px;
+    background: var(--bg-soft);
+    border-radius: 14px;
+    border: 1px solid var(--border);
+}
+.sh-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    transition: 0.2s ease;
+}
+.sh-tab:hover { color: var(--text-main); background: rgba(255,255,255,0.04); }
+.sh-tab.active {
+    background: var(--bg-card);
+    color: var(--primary);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.sh-tab-count {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(148,163,184,0.15);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 800;
+}
+.sh-tab.active .sh-tab-count {
+    background: rgba(99,102,241,0.15);
+    color: var(--primary);
+}
+
+/* ---------- Toolbar ---------- */
+.sh-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+}
+.sh-toolbar {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.sh-search {
+    flex: 1;
+    min-width: 260px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    border-radius: 12px;
+    background: var(--bg-main);
+    border: 1px solid var(--border);
+    transition: 0.2s ease;
+}
+.sh-search:focus-within {
+    border-color: var(--primary);
+    box-shadow: var(--shadow-focus);
+}
+.sh-search i { color: var(--text-muted); margin-right: 10px; font-size: 13px; }
+.sh-search input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 13.5px;
+    height: 100%;
+    padding: 0;
+}
+.sh-search input::placeholder { color: var(--text-muted); opacity: 0.8; }
+
+/* ---------- Table ---------- */
+.sh-table-wrap { overflow-x: auto; }
+.sh-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 900px;
+}
+.sh-table thead {
+    background: rgba(99,102,241,0.05);
+}
+.sh-table th {
+    padding: 14px 18px;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+.sh-table td {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-main);
+    font-size: 13px;
+    vertical-align: middle;
+}
+.sh-table tbody tr { transition: 0.15s ease; }
+.sh-table tbody tr:hover { background: rgba(99,102,241,0.03); }
+.sh-table tbody tr:last-child td { border-bottom: none; }
+.sh-row { cursor: pointer; }
+
+.sh-receipt {
+    font-weight: 700;
+    color: var(--text-main);
+    font-size: 13px;
+    display: block;
+}
+.sh-receipt-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    display: block;
+}
+
+.sh-amount {
+    font-weight: 700;
+    font-size: 13.5px;
+}
+.sh-profit {
+    font-size: 12px;
+    color: var(--success);
+    font-weight: 600;
+    display: block;
+    margin-top: 2px;
+}
+
+/* ---------- Status pill ---------- */
+.sh-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+}
+.sh-status.completed { background: rgba(16,185,129,0.12); color: #10b981; }
+.sh-status.refunded { background: rgba(239,68,68,0.12); color: #ef4444; }
+.sh-status.partial { background: rgba(245,158,11,0.12); color: #f59e0b; }
+.sh-status.proforma { background: rgba(148,163,184,0.15); color: var(--text-muted); }
+
+/* ---------- Action buttons ---------- */
+.sh-actions-cell {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+}
+.sh-icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 12.5px;
+    transition: 0.2s ease;
+}
+.sh-icon-btn:hover { transform: translateY(-2px); }
+.sh-icon-btn.receipt { background: rgba(99,102,241,0.1); color: var(--primary); }
+.sh-icon-btn.receipt:hover { background: var(--primary); color: #fff; }
+.sh-icon-btn.refund { background: rgba(16,185,129,0.1); color: #10b981; }
+.sh-icon-btn.refund:hover { background: #10b981; color: #fff; }
+.sh-icon-btn.proforma { background: rgba(245,158,11,0.1); color: #f59e0b; }
+.sh-icon-btn.proforma:hover { background: #f59e0b; color: #fff; }
+.sh-icon-btn.disabled {
+    background: rgba(148,163,184,0.15);
+    color: var(--text-muted);
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+.sh-icon-btn.disabled:hover { transform: none; }
+
+/* ---------- Pagination ---------- */
+.sh-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    padding: 20px;
+    border-top: 1px solid var(--border);
+}
+.sh-page-btn {
+    min-width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-main);
+    font-weight: 700;
+    font-size: 13px;
+    text-decoration: none;
+    transition: 0.2s ease;
+}
+.sh-page-btn:hover { background: var(--bg-soft); color: var(--text-main); }
+.sh-page-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+.sh-page-btn.disabled {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+/* ---------- Theme-safe action buttons ---------- */
+.sh-actions .btn,
+.sh-actions-cell .sh-icon-btn,
+.sh-pagination .sh-page-btn {
+    -webkit-tap-highlight-color: transparent;
+}
+.sh-actions .btn:focus-visible,
+.sh-icon-btn:focus-visible,
+.sh-page-btn:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--primary) 40%, transparent);
+    outline-offset: 2px;
+}
+html.dark-mode .sh-actions .btn-light,
+body.dark-mode .sh-actions .btn-light,
+html.dark-mode .sh-table .btn-light,
+body.dark-mode .sh-table .btn-light {
+    background: var(--bg-soft, #111827) !important;
+    color: var(--text-main, #f8fafc) !important;
+    border: 1px solid var(--border, #334155) !important;
+}
+html.dark-mode .sh-actions .btn-light:hover,
+body.dark-mode .sh-actions .btn-light:hover,
+html.dark-mode .sh-table .btn-light:hover,
+body.dark-mode .sh-table .btn-light:hover {
+    background: var(--bg-hover, #243244) !important;
+    border-color: var(--primary, #818cf8) !important;
+}
+html.dark-mode .sh-icon-btn.receipt, body.dark-mode .sh-icon-btn.receipt { background: rgba(129,140,248,.16); color: #a5b4fc; }
+html.dark-mode .sh-icon-btn.refund, body.dark-mode .sh-icon-btn.refund { background: rgba(52,211,153,.14); color: #6ee7b7; }
+html.dark-mode .sh-icon-btn.proforma, body.dark-mode .sh-icon-btn.proforma { background: rgba(251,191,36,.14); color: #fcd34d; }
+html.dark-mode .sh-icon-btn.disabled, body.dark-mode .sh-icon-btn.disabled { background: rgba(148,163,184,.12); color: var(--text-muted); }
+html.dark-mode .sh-icon-btn.receipt:hover, body.dark-mode .sh-icon-btn.receipt:hover { background: #6366f1; color: #fff; }
+html.dark-mode .sh-icon-btn.refund:hover, body.dark-mode .sh-icon-btn.refund:hover { background: #059669; color: #fff; }
+html.dark-mode .sh-icon-btn.proforma:hover, body.dark-mode .sh-icon-btn.proforma:hover { background: #b45309; color: #fff; }
+
+/* ---------- Empty ---------- */
+.sh-empty {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--text-muted);
+}
+.sh-empty i {
+    font-size: 52px;
+    opacity: 0.4;
+    margin-bottom: 16px;
+    display: block;
+}
+.sh-empty h4 {
+    color: var(--text-main);
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+.sh-empty p { margin: 0; font-size: 13.5px; }
+
+/* =========================================================
+   SALE DETAILS OFFCANVAS (BS5)
+   ========================================================= */
+.offcanvas-end { width: 480px !important; }
+@media (max-width: 575px) { .offcanvas-end { width: 100% !important; } }
+
+.sd-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+}
+.sd-receipt {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--text-main);
+    letter-spacing: -0.3px;
+    margin-bottom: 4px;
+}
+.sd-meta {
+    font-size: 12.5px;
+    color: var(--text-muted);
+}
+.sd-chip-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+}
+.sd-chip {
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: rgba(99,102,241,0.1);
+    color: var(--primary);
+}
+.sd-chip.success { background: rgba(16,185,129,0.1); color: #10b981; }
+.sd-chip.danger { background: rgba(239,68,68,0.1); color: #ef4444; }
+
+/* tabs in drawer */
+.sd-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+}
+.sd-tab {
+    padding: 8px 14px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: 0.2s ease;
+}
+.sd-tab:hover { background: rgba(99,102,241,0.06); color: var(--text-main); }
+.sd-tab.active {
+    background: rgba(99,102,241,0.12);
+    color: var(--primary);
+}
+
+.sd-content { padding: 20px 24px; }
+
+.sd-info-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--border);
+    font-size: 13px;
+}
+.sd-info-row:last-child { border-bottom: none; }
+.sd-info-row .label { color: var(--text-muted); font-weight: 600; }
+.sd-info-row .value { color: var(--text-main); font-weight: 700; text-align: right; }
+
+.sd-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px dashed var(--border);
+}
+.sd-item:last-child { border-bottom: none; }
+.sd-item-name {
+    font-weight: 700;
+    color: var(--text-main);
+    font-size: 13px;
+    margin-bottom: 3px;
+}
+.sd-item-meta {
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+.sd-item-total {
+    font-weight: 800;
+    color: var(--primary);
+    font-size: 13.5px;
+    white-space: nowrap;
+}
+
+.sd-refund-card {
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-soft);
+    margin-bottom: 10px;
+}
+.sd-refund-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-main);
+}
+.sd-refund-meta {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+}
+.sd-refund-item {
+    font-size: 12.5px;
+    color: var(--text-main);
+    padding: 3px 0;
+}
+
+/* =========================================================
+   REFUND MODAL (BS5)
+   ========================================================= */
+.refund-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    background: var(--bg-soft);
+    transition: 0.2s ease;
+}
+.refund-item:hover { border-color: var(--primary); }
+.refund-item.disabled { opacity: 0.5; }
+
+.refund-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex: 1;
+    cursor: pointer;
+    margin: 0;
+}
+.refund-check input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--primary);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.refund-check strong {
+    display: block;
+    font-size: 13.5px;
+    color: var(--text-main);
+    font-weight: 700;
+    margin-bottom: 3px;
+}
+.refund-check small {
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+.refund-qty {
+    width: 70px;
+    height: 38px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-main);
+    text-align: center;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 0;
+}
+.refund-qty:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: var(--shadow-focus);
+}
+.refund-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    background: rgba(245,158,11,0.08);
+    border: 1px solid rgba(245,158,11,0.2);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    font-size: 12.5px;
+    color: var(--text-main);
+}
+.refund-warning i {
+    color: #f59e0b;
+    font-size: 16px;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+/* ---------- Dark mode overrides ---------- */
+body.dark-mode .offcanvas { background: var(--bg-card); }
+body.dark-mode .refund-item { background: rgba(255,255,255,0.04); }
+
+@media (max-width: 768px) {
+    .sh-wrapper { padding: 16px; }
+    .sh-title h1 { font-size: 20px; }
+    .sh-kpi-value { font-size: 20px; }
+}
+</style>
+{% endblock %}
+
+{% block main_content %}
+<div class="sh-wrapper">
+
+    <!-- ========== HEADER ========== -->
+    <div class="sh-header">
+        <div class="sh-title">
+            <h1>Sales History</h1>
+            <p>Track revenue, profit, refunds and pro-forma invoices.</p>
+        </div>
+
+        <div class="sh-actions">
+            <a href="{% url 'sales' %}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> New Sale
+            </a>
+            <button type="button" onclick="exportSalesCSV()" class="btn btn-light">
+                <i class="fas fa-file-csv"></i> CSV
+            </button>
+            <a href="{% url 'sales_report_pdf' %}?tab={{ tab }}" target="_blank" class="btn btn-light">
+                <i class="fas fa-file-pdf"></i> PDF
+            </a>
+        </div>
+    </div>
+
+    <!-- ========== KPI CARDS ========== -->
+    <div class="sh-kpis">
+        <div class="sh-kpi primary">
+            <div class="sh-kpi-label">Total Revenue</div>
+            <div class="sh-kpi-value">GH¢{{ total_revenue|floatformat:2 }}</div>
+            <div class="sh-kpi-icon"><i class="fas fa-wallet"></i></div>
+        </div>
+        <div class="sh-kpi success">
+            <div class="sh-kpi-label">Total Profit</div>
+            <div class="sh-kpi-value">GH¢{{ total_profit|floatformat:2 }}</div>
+            <div class="sh-kpi-icon"><i class="fas fa-chart-line"></i></div>
+        </div>
+        <div class="sh-kpi info">
+            <div class="sh-kpi-label">Sales Count</div>
+            <div class="sh-kpi-value">{{ total_sales }}</div>
+            <div class="sh-kpi-icon"><i class="fas fa-receipt"></i></div>
+        </div>
+    </div>
+
+    <!-- ========== TABS ========== -->
+    <div class="sh-tabs">
+        <a href="?tab=all{% if search %}&search={{ search|urlencode }}{% endif %}"
+           class="sh-tab {% if tab == 'all' %}active{% endif %}">
+            All Sales <span class="sh-tab-count">{{ total_sales }}</span>
+        </a>
+        <a href="?tab=completed{% if search %}&search={{ search|urlencode }}{% endif %}"
+           class="sh-tab {% if tab == 'completed' %}active{% endif %}">
+            Completed <span class="sh-tab-count">{{ completed_sales_count }}</span>
+        </a>
+        <a href="?tab=partial{% if search %}&search={{ search|urlencode }}{% endif %}"
+           class="sh-tab {% if tab == 'partial' %}active{% endif %}">
+            Partial Refunds <span class="sh-tab-count">{{ partial_refund_sales_count }}</span>
+        </a>
+        <a href="?tab=refunded{% if search %}&search={{ search|urlencode }}{% endif %}"
+           class="sh-tab {% if tab == 'refunded' %}active{% endif %}">
+            Refunded <span class="sh-tab-count">{{ refunded_sales_count }}</span>
+        </a>
+        <a href="?tab=proforma{% if search %}&search={{ search|urlencode }}{% endif %}"
+           class="sh-tab {% if tab == 'proforma' %}active{% endif %}">
+            Pro-forma <span class="sh-tab-count">{{ proforma_sales_count }}</span>
+        </a>
+    </div>
+
+    {% include 'partials/_alerts.html' %}
+
+    <!-- ========== MAIN TABLE ========== -->
+    <div class="sh-card">
+
+        <div class="sh-toolbar">
+            <form method="GET" action="" class="sh-search" style="margin:0;padding:0;background:none;border:none;">
+                <div class="sh-search" style="width:100%;">
+                    <i class="fas fa-search"></i>
+                    <input type="text"
+                           name="search"
+                           id="salesSearch"
+                           value="{{ search }}"
+                           placeholder="Search receipt, invoice or customer…"
+                           autocomplete="off">
+                </div>
+                <input type="hidden" name="tab" value="{{ tab }}">
+            </form>
+        </div>
+
+        <div class="sh-table-wrap">
+            <table class="sh-table" id="salesTable">
+                <thead>
+                    <tr>
+                        <th>Receipt</th>
+                        <th>Customer</th>
+                        <th>Financials</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th style="text-align:right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sale in sales %}
+                    <tr class="sh-row" data-id="{{ sale.id }}">
+                        <td>
+                            <span class="sh-receipt">
+                                {{ sale.receipt_number|default:sale.invoice_number }}
+                            </span>
+                            <span class="sh-receipt-sub">
+                                {{ sale.remaining_items|default:sale.total_items }} item{{ sale.remaining_items|default:sale.total_items|pluralize }}
+                            </span>
+                        </td>
+                        <td>
+                            <strong>{{ sale.customer.full_name|default:"Walk-in" }}</strong><br>
+                            <small style="color:var(--text-muted);font-size:11px;">{{ sale.payment_method|default:"—" }}</small>
+                        </td>
+                        <td>
+                            <span class="sh-amount">GH¢{{ sale.total|floatformat:2 }}</span>
+                            <span class="sh-profit">
+                                Profit: GH¢{{ sale.live_profit|floatformat:2 }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if sale.status == 'Refunded' %}
+                                <span class="sh-status refunded"><i class="fas fa-rotate-left"></i> Refunded</span>
+                            {% elif sale.status == 'Partially Refunded' %}
+                                <span class="sh-status partial"><i class="fas fa-exchange-alt"></i> Partial</span>
+                            {% elif sale.status == 'Proforma' %}
+                                <span class="sh-status proforma"><i class="fas fa-file-invoice"></i> Pro-forma</span>
+                            {% else %}
+                                <span class="sh-status completed"><i class="fas fa-circle-check"></i> Completed</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ sale.created_at|date:"d M Y" }}</strong><br>
+                            <small style="color:var(--text-muted);font-size:11px;">{{ sale.created_at|time:"H:i" }}</small>
+                        </td>
+                        <td>
+                            <div class="sh-actions-cell">
+                                <a href="{% url 'pos_receipt' sale.id %}"
+                                   class="sh-icon-btn receipt"
+                                   title="View receipt"
+                                   onclick="event.stopPropagation();">
+                                    <i class="fas fa-receipt"></i>
+                                </a>
+
+                                {% if sale.status == 'Completed' or sale.status == 'Partially Refunded' %}
+                                    {% if sale.can_refund %}
+                                        <button type="button"
+                                                class="sh-icon-btn refund refund-trigger"
+                                                data-id="{{ sale.id }}"
+                                                title="Process refund"
+                                                onclick="event.stopPropagation();">
+                                            <i class="fas fa-rotate-left"></i>
+                                        </button>
+                                    {% else %}
+                                        <span class="sh-icon-btn disabled" title="Refund window expired">
+                                            <i class="fas fa-lock"></i>
+                                        </span>
+                                    {% endif %}
+                                {% elif sale.status == 'Proforma' %}
+                                    <a href="{% url 'proforma_invoice' sale.id %}"
+                                       class="sh-icon-btn proforma"
+                                       title="View pro-forma"
+                                       onclick="event.stopPropagation();">
+                                        <i class="fas fa-file-invoice"></i>
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6">
+                            <div class="sh-empty">
+                                <i class="fas fa-receipt"></i>
+                                <h4>No sales found</h4>
+                                <p>
+                                    {% if search or tab != 'all' %}
+                                        Try adjusting your search or filter.
+                                    {% else %}
+                                        Sales will appear here as you make them.
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if sales.has_other_pages %}
+        <div class="sh-pagination">
+            {% if sales.has_previous %}
+                <a href="?page={{ sales.previous_page_number }}&tab={{ tab }}&search={{ search|urlencode }}"
+                   class="sh-page-btn">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+            {% else %}
+                <span class="sh-page-btn disabled"><i class="fas fa-chevron-left"></i></span>
+            {% endif %}
+
+            {% for num in sales.paginator.page_range %}
+                {% if num == sales.number %}
+                    <span class="sh-page-btn active">{{ num }}</span>
+                {% elif num > sales.number|add:"-3" and num < sales.number|add:"3" %}
+                    <a href="?page={{ num }}&tab={{ tab }}&search={{ search|urlencode }}"
+                       class="sh-page-btn">{{ num }}</a>
+                {% endif %}
+            {% endfor %}
+
+            {% if sales.has_next %}
+                <a href="?page={{ sales.next_page_number }}&tab={{ tab }}&search={{ search|urlencode }}"
+                   class="sh-page-btn">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            {% else %}
+                <span class="sh-page-btn disabled"><i class="fas fa-chevron-right"></i></span>
+            {% endif %}
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+
+<!-- =========================================================
+     SALE DETAILS OFFCANVAS
+     ========================================================= -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="saleDrawer" aria-labelledby="saleDrawerLabel">
+    <div class="offcanvas-header" style="border-bottom:1px solid var(--border);">
+        <h5 class="offcanvas-title" id="saleDrawerLabel" style="font-weight:800;">Sale Details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body" style="padding:0;" id="saleDrawerBody">
+        <div class="text-center p-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p style="margin-top:12px;color:var(--text-muted);">Loading…</p>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================
+     REFUND MODAL (BS5)
+     ========================================================= -->
+<div class="modal fade" id="refundModal" tabindex="-1" aria-labelledby="refundModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="border:1px solid var(--border);border-radius:18px;overflow:hidden;">
+            <form method="POST" id="refundForm" novalidate>
+                {% csrf_token %}
+
+                <div class="modal-header" style="border-bottom:1px solid var(--border);">
+                    <h5 class="modal-title" id="refundModalLabel" style="font-weight:800;">
+                        <i class="fas fa-rotate-left" style="color:var(--danger);margin-right:6px;"></i>
+                        Process Refund
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body" style="padding:22px 24px;">
+
+                    <div class="refund-warning">
+                        <i class="fas fa-triangle-exclamation"></i>
+                        <div>
+                            <strong>Refund Confirmation</strong><br>
+                            Selected items will be refunded and stock quantities restored automatically.
+                            This action cannot be undone.
+                        </div>
+                    </div>
+
+                    <div id="refundSaleInfo" style="margin-bottom:16px;"></div>
+                    <div id="refundItemList"></div>
+
+                    <div style="margin-top:18px;">
+                        <label for="refundReason"
+                               style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:6px;display:block;">
+                            Reason (optional)
+                        </label>
+                        <textarea name="reason" id="refundReason" rows="2"
+                                  class="form-control"
+                                  placeholder="e.g. Customer changed mind, damaged item…"></textarea>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer" style="border-top:1px solid var(--border);">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-rotate-left"></i> Confirm Refund
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block custom_js %}
+<script>
+(function () {
+    'use strict';
+
+    const CSRF = (document.querySelector('[name=csrfmiddlewaretoken]') || {}).value || '';
+
+    /* ---------- Live search (client-side, filters current page) ---------- */
+    const searchInput = document.getElementById('salesSearch');
+    if (searchInput) {
+        searchInput.addEventListener('input', function () {
+            const q = this.value.toLowerCase().trim();
+            document.querySelectorAll('#salesTable tbody .sh-row').forEach(row => {
+                row.style.display = (!q || row.innerText.toLowerCase().includes(q)) ? '' : 'none';
+            });
+        });
+    }
+
+    /* ---------- CSV export ---------- */
+    window.exportSalesCSV = function () {
+        const rows = [];
+        document.querySelectorAll('#salesTable tr').forEach(tr => {
+            const cells = tr.querySelectorAll('th, td');
+            if (!cells.length) return;
+            rows.push(
+                Array.from(cells).map(c => `"${c.innerText.replace(/"/g, '""')}"`).join(',')
+            );
+        });
+        const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'sales.csv';
+        a.click();
+    };
+
+    /* ---------- Row click → open details ---------- */
+    document.querySelectorAll('.sh-row').forEach(row => {
+        row.addEventListener('click', function (e) {
+            if (e.target.closest('a, button, .sh-icon-btn')) return;
+            openDetails(this.dataset.id);
+        });
+    });
+
+    /* ---------- Details drawer ---------- */
+    let currentSale = null;
+
+    function openDetails(id) {
+        const drawerEl = document.getElementById('saleDrawer');
+        const body = document.getElementById('saleDrawerBody');
+
+        body.innerHTML = `
+            <div class="text-center p-5">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p style="margin-top:12px;color:var(--text-muted);">Loading…</p>
+            </div>
+        `;
+
+        const drawer = bootstrap.Offcanvas.getOrCreateInstance(drawerEl);
+        drawer.show();
+
+        fetch(`/sales/sale-detail/${id}/`, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        })
+            .then(r => r.ok ? r.json() : Promise.reject())
+            .then(data => {
+                currentSale = data;
+                renderDetails(data);
+            })
+            .catch(() => {
+                body.innerHTML = `<div class="p-4 text-center" style="color:var(--danger);">
+                    <i class="fas fa-triangle-exclamation" style="font-size:28px;margin-bottom:10px;display:block;"></i>
+                    Failed to load sale details.
+                </div>`;
+            });
+    }
+
+    function renderDetails(data) {
+        const body = document.getElementById('saleDrawerBody');
+
+        const statusClass =
+            data.status === 'Completed' ? 'completed' :
+            data.status === 'Partially Refunded' ? 'partial' :
+            data.status === 'Proforma' ? 'proforma' :
+            'refunded';
+
+        body.innerHTML = `
+            <div class="sd-header">
+                <div class="sd-receipt">${data.receipt || data.invoice || '—'}</div>
+                <div class="sd-meta">${data.customer || 'Walk-in Customer'} · ${data.date || ''}</div>
+                <div class="sd-chip-row">
+                    <span class="sd-chip">Total: GH¢${parseFloat(data.total).toFixed(2)}</span>
+                    <span class="sd-chip success">Profit: GH¢${parseFloat(data.total_profit).toFixed(2)}</span>
+                    <span class="sd-chip ${statusClass === 'refunded' || statusClass === 'partial' ? 'danger' : 'success'}">
+                        ${data.status}
+                    </span>
+                </div>
+            </div>
+
+            <div class="sd-tabs">
+                <button type="button" class="sd-tab active" data-tab="overview">Overview</button>
+                <button type="button" class="sd-tab" data-tab="items">Items (${(data.items || []).length})</button>
+                <button type="button" class="sd-tab" data-tab="audit">Audit</button>
+            </div>
+
+            <div class="sd-content" id="sdTabContent"></div>
+        `;
+
+        // Bind tab buttons
+        body.querySelectorAll('.sd-tab').forEach(btn => {
+            btn.addEventListener('click', function () {
+                body.querySelectorAll('.sd-tab').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                renderTab(this.dataset.tab);
+            });
+        });
+
+        renderTab('overview');
+
+        function renderTab(name) {
+            const content = document.getElementById('sdTabContent');
+            if (name === 'overview') content.innerHTML = buildOverview(data);
+            else if (name === 'items') content.innerHTML = buildItems(data);
+            else if (name === 'audit') content.innerHTML = buildAudit(data);
+        }
+    }
+
+    function buildOverview(data) {
+        return `
+            <div class="sd-info-row"><span class="label">Customer</span><span class="value">${data.customer || '—'}</span></div>
+            <div class="sd-info-row"><span class="label">Payment Method</span><span class="value">${data.payment_method || '—'}</span></div>
+            <div class="sd-info-row"><span class="label">Subtotal</span><span class="value">GH¢${parseFloat(data.subtotal).toFixed(2)}</span></div>
+            <div class="sd-info-row"><span class="label">Tax</span><span class="value">GH¢${parseFloat(data.tax_amount).toFixed(2)}</span></div>
+            <div class="sd-info-row"><span class="label">Discount</span><span class="value">− GH¢${parseFloat(data.discount_amount).toFixed(2)}</span></div>
+            <div class="sd-info-row"><span class="label">Total</span><span class="value">GH¢${parseFloat(data.total).toFixed(2)}</span></div>
+            <div class="sd-info-row"><span class="label">Amount Paid</span><span class="value">GH¢${parseFloat(data.paid).toFixed(2)}</span></div>
+            <div class="sd-info-row"><span class="label">Change</span><span class="value">GH¢${parseFloat(data.change).toFixed(2)}</span></div>
+            <div class="sd-info-row"><span class="label">Status</span><span class="value">${data.status}</span></div>
+            <div class="sd-info-row"><span class="label">Refund Date</span><span class="value">${data.refund_date || '—'}</span></div>
+
+            <div style="margin-top:16px;">
+                <a href="/sales/receipt/${data.id}/" target="_blank" class="btn btn-light" style="width:100%;">
+                    <i class="fas fa-receipt"></i> Open Receipt
+                </a>
+            </div>
+        `;
+    }
+
+    function buildItems(data) {
+        const items = data.items || [];
+        if (!items.length) {
+            return `<div class="sh-empty" style="padding:30px 0;">
+                <i class="fas fa-box-open" style="font-size:32px;"></i>
+                <p style="margin:0;">No items</p>
+            </div>`;
+        }
+        return items.map(item => `
+            <div class="sd-item">
+                <div>
+                    <div class="sd-item-name">${item.name}</div>
+                    <div class="sd-item-meta">
+                        Qty: ${item.qty}
+                        ${item.refunded_qty > 0 ? ` · Refunded: ${item.refunded_qty}` : ''}
+                        · Price: GH¢${parseFloat(item.price).toFixed(2)}
+                    </div>
+                </div>
+                <div class="sd-item-total">GH¢${parseFloat(item.total).toFixed(2)}</div>
+            </div>
+        `).join('');
+    }
+
+    function buildAudit(data) {
+        const refunds = data.refunds || [];
+
+        const refundHtml = refunds.length
+            ? refunds.map(r => `
+                <div class="sd-refund-card">
+                    <div class="sd-refund-header">
+                        <span>${r.date}</span>
+                        <span style="color:var(--text-muted);font-weight:600;font-size:11.5px;">
+                            by ${r.processed_by}
+                        </span>
+                    </div>
+                    ${r.reason && r.reason !== '-' ? `<div class="sd-refund-meta">${r.reason}</div>` : ''}
+                    ${r.items.map(i => `
+                        <div class="sd-refund-item">
+                            ${i.name} × ${i.qty} — GH¢${parseFloat(i.total).toFixed(2)}
+                        </div>
+                    `).join('')}
+                </div>
+            `).join('')
+            : `<div style="padding:20px 0;text-align:center;color:var(--text-muted);font-size:13px;">
+                No refunds recorded for this sale.
+            </div>`;
+
+        return `
+            <div class="sd-info-row"><span class="label">Refund Allowed</span><span class="value">${data.can_refund ? 'Yes' : 'No'}</span></div>
+            <div class="sd-info-row"><span class="label">Last Refund</span><span class="value">${data.refund_date || '—'}</span></div>
+            <div style="margin-top:16px;">
+                <h6 style="font-weight:800;margin-bottom:10px;font-size:13px;">Refund History</h6>
+                ${refundHtml}
+            </div>
+        `;
+    }
+
+    /* ---------- Refund flow ---------- */
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.refund-trigger');
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        openRefund(btn.dataset.id);
+    });
+
+    function openRefund(saleId) {
+        fetch(`/sales/sale-detail/${saleId}/`, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        })
+            .then(r => r.ok ? r.json() : Promise.reject())
+            .then(data => {
+                renderRefundModal(data);
+                const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('refundModal'));
+                modal.show();
+            })
+            .catch(() => alert('Failed to load sale data.'));
+    }
+
+    function renderRefundModal(data) {
+        const form = document.getElementById('refundForm');
+        form.action = `/sales/refund_sale/${data.id}/`;
+
+        // Sale info summary
+        document.getElementById('refundSaleInfo').innerHTML = `
+            <div class="sd-info-row" style="padding:10px 14px;background:var(--bg-main);border-radius:10px;margin-bottom:10px;border:none;">
+                <div>
+                    <div style="font-weight:800;font-size:14px;">${data.receipt}</div>
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+                        ${data.customer} · Total GH¢${parseFloat(data.total).toFixed(2)}
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const container = document.getElementById('refundItemList');
+        const items = data.items || [];
+
+        if (!items.length) {
+            container.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text-muted);">No items.</div>`;
+            return;
+        }
+
+        container.innerHTML = items.map(item => {
+            const remaining = parseInt(item.remaining_qty, 10) || 0;
+            const fullyRefunded = remaining <= 0;
+
+            return `
+                <div class="refund-item ${fullyRefunded ? 'disabled' : ''}">
+                    <label class="refund-check">
+                        <input type="checkbox"
+                               name="items"
+                               value="${item.id}"
+                               ${fullyRefunded ? 'disabled' : 'checked'}>
+                        <div>
+                            <strong>${item.name}</strong>
+                            <small>
+                                Purchased: ${item.qty}
+                                · Refunded: ${item.refunded_qty}
+                                · Remaining: ${remaining}
+                            </small>
+                        </div>
+                    </label>
+                    <input type="number"
+                           name="qty_${item.id}"
+                           class="refund-qty"
+                           value="${fullyRefunded ? 0 : 1}"
+                           min="1"
+                           max="${remaining}"
+                           ${fullyRefunded ? 'disabled' : ''}>
+                </div>
+            `;
+        }).join('');
+    }
+
+    /* ---------- Refund form validation ---------- */
+    const refundForm = document.getElementById('refundForm');
+    if (refundForm) {
+        refundForm.addEventListener('submit', function (e) {
+            const anyChecked = Array.from(refundForm.querySelectorAll('input[name="items"]:checked')).length > 0;
+            if (!anyChecked) {
+                e.preventDefault();
+                alert('Select at least one item to refund.');
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,861 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard · {{ business.name|default:"Business Assistant" }}{% endblock %}
+
+{% block custom_css %}
+<style>
+/* =========================================================
+   ENTERPRISE DASHBOARD
+   Tokens map onto your base theme variables, with fallbacks.
+   ========================================================= */
+:root {
+    --e-primary: var(--primary, #4f46e5);
+    --e-primary-d: var(--primary-dark, #4338ca);
+    --e-bg: var(--bg-main, #f4f6fa);
+    --e-card: var(--bg-card, #ffffff);
+    --e-soft: var(--bg-soft, #f1f5f9);
+    --e-border: var(--border, #e4e8ef);
+    --e-text: var(--text-main, #0f172a);
+    --e-muted: var(--text-muted, #64748b);
+    --e-success: #059669;
+    --e-danger: #dc2626;
+    --e-warning: #d97706;
+    --e-info: #2563eb;
+    --e-shadow-sm: 0 1px 2px rgba(15, 23, 42, .05);
+    --e-shadow-md: 0 8px 24px -8px rgba(15, 23, 42, .12);
+}
+
+/* ---------- Layout shell ---------- */
+.db-force-wrap {
+    margin: var(--topbar-height, 74px) 0 0 var(--sidebar-width, 280px) !important;
+    width: calc(100% - var(--sidebar-width, 280px)) !important;
+    min-height: calc(100vh - var(--topbar-height, 74px));
+    padding: 32px clamp(18px, 2.4vw, 40px) 56px !important;
+    background: var(--e-bg) !important;
+    color: var(--e-text);
+    box-sizing: border-box;
+    font-feature-settings: "tnum" 1, "cv11" 1;
+}
+body.sidebar-collapse .db-force-wrap {
+    margin-left: var(--sidebar-mini, 70px) !important;
+    width: calc(100% - var(--sidebar-mini, 70px)) !important;
+}
+@media (max-width: 991px) {
+    .db-force-wrap {
+        margin: var(--topbar-height, 74px) 0 0 0 !important;
+        width: 100% !important;
+        padding: 20px 14px 40px !important;
+    }
+}
+
+/* ---------- Page header ---------- */
+.db-eyebrow { margin-bottom: 9px; color: var(--e-muted); font-size: 10px; font-weight: 800; letter-spacing: .14em; }
+.db-eyebrow span { padding: 0 5px; color: var(--e-primary); }
+.db-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 28px;
+}
+.db-header h1 {
+    margin: 0;
+    font-size: clamp(24px, 2.2vw, 30px);
+    font-weight: 800;
+    letter-spacing: -.03em;
+    line-height: 1.15;
+    color: var(--e-text);
+}
+.db-header p { margin: 8px 0 0; font-size: 14px; color: var(--e-muted); }
+.db-header p strong { color: var(--e-text); font-weight: 700; }
+
+/* ---------- Buttons ---------- */
+.db-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+.db-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--e-primary) 35%, transparent); outline-offset: 2px; }
+.db-btn-primary {
+    background: var(--e-primary);
+    color: #fff !important;
+    box-shadow: var(--e-shadow-sm), inset 0 1px 0 rgba(255,255,255,.15);
+}
+.db-btn-primary:hover { background: var(--e-primary-d); transform: translateY(-1px); box-shadow: var(--e-shadow-md); }
+.db-btn-light {
+    background: var(--e-card);
+    border-color: var(--e-border);
+    color: var(--e-text) !important;
+    box-shadow: var(--e-shadow-sm);
+}
+.db-btn-light:hover { background: var(--e-soft); }
+
+/* ---------- KPI cards ---------- */
+.db-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 22px;
+}
+.db-kpi {
+    --accent: var(--e-primary);
+    position: relative;
+    min-height: 128px;
+    padding: 20px 22px;
+    border-radius: 16px;
+    background: var(--e-card);
+    border: 1px solid var(--e-border);
+    box-shadow: var(--e-shadow-sm);
+    overflow: hidden;
+    transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease;
+}
+.db-kpi::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: var(--accent);
+}
+.db-kpi:hover { transform: translateY(-2px); box-shadow: var(--e-shadow-md); }
+.db-kpi.primary { --accent: #4f46e5; }
+.db-kpi.success { --accent: #059669; }
+.db-kpi.info    { --accent: #2563eb; }
+.db-kpi.warning { --accent: #d97706; }
+.db-kpi-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--e-muted);
+    margin: 0 0 14px;
+    padding-right: 48px;
+}
+.db-kpi-value {
+    font-size: clamp(24px, 2vw, 31px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -.03em;
+    color: var(--e-text);
+    overflow-wrap: anywhere;
+}
+.db-kpi-icon {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 11%, transparent);
+}
+
+/* ---------- Grid + cards ---------- */
+.db-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-bottom: 22px;
+}
+.db-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--e-card) !important;
+    color: var(--e-text);
+    border: 1px solid var(--e-border);
+    border-radius: 16px;
+    box-shadow: var(--e-shadow-sm);
+    overflow: hidden;
+    transition: box-shadow .2s ease, border-color .2s ease;
+}
+.db-card:hover { box-shadow: var(--e-shadow-md); }
+.db-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    min-height: 62px;
+    padding: 16px 22px;
+    background: var(--e-card) !important;
+    border-bottom: 1px solid var(--e-border);
+}
+.db-card-header h6 {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    color: var(--e-text);
+}
+.db-card-header h6 i {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: var(--e-primary);
+    background: color-mix(in srgb, var(--e-primary) 10%, transparent);
+}
+.db-card-header small { display: block; margin: 3px 0 0 40px; font-size: 12px; color: var(--e-muted); }
+.db-card-body { flex: 1; padding: 20px 22px; color: var(--e-text); }
+.db-card-body.chart { height: 320px; padding: 16px 20px 20px; }
+.db-card-body.chart canvas { max-width: 100%; }
+
+/* ---------- Insights ---------- */
+.db-insight {
+    display: flex;
+    gap: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+    background: var(--e-soft);
+    border: 1px solid var(--e-border);
+    border-left-width: 3px;
+}
+.db-insight:last-child { margin-bottom: 0; }
+.db-insight.success { border-left-color: var(--e-success); }
+.db-insight.danger  { border-left-color: var(--e-danger); }
+.db-insight.warning { border-left-color: var(--e-warning); }
+.db-insight.info    { border-left-color: var(--e-info); }
+.db-insight-icon {
+    width: 34px; height: 34px; min-width: 34px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+}
+.db-insight.success .db-insight-icon { background: rgba(5,150,105,.12); color: var(--e-success); }
+.db-insight.danger  .db-insight-icon { background: rgba(220,38,38,.12); color: var(--e-danger); }
+.db-insight.warning .db-insight-icon { background: rgba(217,119,6,.12); color: var(--e-warning); }
+.db-insight.info    .db-insight-icon { background: rgba(37,99,235,.12); color: var(--e-info); }
+.db-insight-title { margin-bottom: 3px; font-size: 13.5px; font-weight: 700; color: var(--e-text); }
+.db-insight-message { font-size: 12.5px; line-height: 1.55; color: var(--e-muted); }
+
+/* ---------- Alerts ---------- */
+.db-alert {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    border-left-width: 3px;
+}
+.db-alert:last-child { margin-bottom: 0; }
+.db-alert.success { background: rgba(5,150,105,.06);  border-color: rgba(5,150,105,.18);  border-left-color: var(--e-success); }
+.db-alert.warning { background: rgba(217,119,6,.07);  border-color: rgba(217,119,6,.2);   border-left-color: var(--e-warning); }
+.db-alert.danger  { background: rgba(220,38,38,.06);  border-color: rgba(220,38,38,.18);  border-left-color: var(--e-danger); }
+.db-alert.info    { background: rgba(37,99,235,.06);  border-color: rgba(37,99,235,.18);  border-left-color: var(--e-info); }
+.db-alert-title { margin-bottom: 3px; font-size: 13.5px; font-weight: 700; color: var(--e-text); }
+.db-alert-message { font-size: 12.5px; line-height: 1.55; color: var(--e-muted); }
+.db-alert-time { font-size: 11px; color: var(--e-muted); white-space: nowrap; }
+
+/* ---------- Pills / status ---------- */
+.db-online {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--e-success);
+    background: rgba(5,150,105,.1);
+}
+.db-chat-header .db-online::before {
+    content: "";
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--e-success);
+    animation: onlinePulse 2s infinite;
+}
+@keyframes onlinePulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+
+/* ---------- Forecast & risks ---------- */
+.db-forecast { margin-bottom: 8px; font-size: 36px; font-weight: 800; letter-spacing: -.03em; line-height: 1; color: var(--e-success); }
+.db-forecast-text { margin: 0; font-size: 13px; color: var(--e-muted); }
+.db-risk-list { list-style: none; margin: 0; padding: 0; }
+.db-risk-list li {
+    padding: 11px 0;
+    border-bottom: 1px solid var(--e-border);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--e-danger);
+}
+.db-risk-list li:first-child { padding-top: 0; }
+.db-risk-list li:last-child { padding-bottom: 0; border-bottom: none; }
+
+/* ---------- Utilities ---------- */
+.db-muted { font-size: 13px; color: var(--e-muted); }
+.db-center-empty { padding: 20px; text-align: center; font-size: 13px; }
+
+/* ---------- Stock tiles ---------- */
+.db-stock-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-bottom: 22px;
+}
+.db-stock-tile {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    column-gap: 18px;
+    padding: 20px 22px;
+    text-align: left;
+    background: var(--e-card);
+    border: 1px solid var(--e-border);
+    border-radius: 16px;
+    box-shadow: var(--e-shadow-sm);
+    transition: box-shadow .2s ease;
+}
+.db-stock-tile:hover { box-shadow: var(--e-shadow-md); }
+.db-stock-tile .st-icon {
+    grid-row: 1 / span 2;
+    width: 48px; height: 48px;
+    margin: 0;
+    border-radius: 13px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px;
+}
+.db-stock-tile.warning .st-icon { background: rgba(217,119,6,.12); color: var(--e-warning); }
+.db-stock-tile.danger  .st-icon { background: rgba(220,38,38,.12); color: var(--e-danger); }
+.db-stock-tile .st-value { grid-column: 2; margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; color: var(--e-text); }
+.db-stock-tile .st-label { grid-column: 2; margin: 2px 0 0; font-size: 12.5px; color: var(--e-muted); }
+.db-stock-tile .db-btn { grid-column: 3; grid-row: 1 / span 2; }
+
+/* ---------- AI chat ---------- */
+.db-chat {
+    background: var(--e-card);
+    border: 1px solid var(--e-border);
+    border-radius: 16px;
+    box-shadow: var(--e-shadow-sm);
+    overflow: hidden;
+}
+.db-chat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 22px;
+    background: var(--e-card);
+    border-bottom: 1px solid var(--e-border);
+}
+.db-chat-header strong { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: var(--e-text); }
+.db-chat-header strong i {
+    width: 30px; height: 30px;
+    border-radius: 9px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    color: var(--e-primary);
+    background: color-mix(in srgb, var(--e-primary) 10%, transparent);
+}
+.db-chat-box {
+    height: 380px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 22px;
+    background: var(--e-soft);
+}
+.db-chat-msg {
+    max-width: min(82%, 640px);
+    padding: 12px 16px;
+    border-radius: 14px;
+    font-size: 13.5px;
+    line-height: 1.6;
+}
+.db-chat-msg.user {
+    align-self: flex-end;
+    background: var(--e-primary);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+}
+.db-chat-msg.ai {
+    align-self: flex-start;
+    background: var(--e-card);
+    color: var(--e-text);
+    border: 1px solid var(--e-border);
+    border-bottom-left-radius: 4px;
+    box-shadow: var(--e-shadow-sm);
+}
+.db-chat-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    background: var(--e-card);
+    border-top: 1px solid var(--e-border);
+}
+.db-chat-input-row input[type="text"] {
+    flex: 1;
+    height: 46px;
+    padding: 0 16px;
+    border-radius: 12px;
+    border: 1px solid var(--e-border);
+    background: var(--e-soft);
+    color: var(--e-text);
+    font-size: 13.5px;
+    outline: none;
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.db-chat-input-row input[type="text"]:focus {
+    background: var(--e-card);
+    border-color: var(--e-primary);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--e-primary) 14%, transparent);
+}
+.db-chat-send, .db-chat-clear {
+    width: 46px; height: 46px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background .15s ease, transform .15s ease;
+}
+.db-chat-send { background: var(--e-primary); color: #fff; }
+.db-chat-send:hover { background: var(--e-primary-d); transform: translateY(-1px); }
+.db-chat-clear { background: var(--e-card); border-color: var(--e-border); color: var(--e-muted); }
+.db-chat-clear:hover { background: var(--e-soft); color: var(--e-danger); }
+
+/* ---------- Assistant experience ---------- */
+.db-chat-header { align-items: flex-start; }
+.db-chat-header > div { min-width: 0; }
+.db-chat-subtitle { display: block; margin: 5px 0 0 40px; color: var(--e-muted); font-size: 12px; }
+.db-chat-prompts { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 22px 0; }
+.db-chat-prompts button { border: 1px solid var(--e-border); border-radius: 999px; background: var(--e-soft); color: var(--e-muted); padding: 7px 12px; font-size: 11.5px; font-weight: 650; transition: .18s ease; }
+.db-chat-prompts button:hover { color: var(--e-primary); border-color: color-mix(in srgb, var(--e-primary) 35%, var(--e-border)); background: color-mix(in srgb, var(--e-primary) 7%, var(--e-card)); transform: translateY(-1px); }
+.db-chat-box { scroll-behavior: smooth; }
+.db-chat-msg { max-width: min(82%, 760px); overflow-wrap: anywhere; }
+.db-chat-msg.ai { border: 1px solid var(--e-border); box-shadow: 0 2px 8px rgba(15,23,42,.035); }
+.db-chat-msg.ai h4 { margin: 8px 0 5px; color: var(--e-text); font-size: 14px; font-weight: 750; }
+.db-chat-msg.ai ul { margin: 6px 0 6px 20px; padding: 0; }
+.db-chat-input-row { padding: 14px 18px; background: var(--e-card); border-top: 1px solid var(--e-border); }
+.db-chat-input-row input[type="text"] { min-width: 0; }
+.db-chat-send:disabled { opacity: .55; cursor: wait; transform: none; }
+.db-stock-modal-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 8px; border: 1px solid var(--e-border); border-radius: 11px; background: var(--e-card); }
+.db-stock-modal-row strong { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.db-stock-modal-row span { flex-shrink: 0; padding: 4px 10px; border-radius: 7px; background: var(--e-soft); font-size: 12px; font-weight: 750; }
+@media (max-width: 700px) {
+    .db-chat-header { padding: 14px 16px; }
+    .db-chat-prompts { padding: 12px 16px 0; gap: 6px; }
+    .db-chat-prompts button { padding: 7px 10px; }
+    .db-chat-box { height: 340px; padding: 16px; }
+    .db-chat-msg { max-width: 94%; }
+    .db-chat-input-row { padding: 12px; }
+}
+
+/* ---------- Dark mode safety net ---------- */
+html.dark-mode .db-force-wrap, body.dark-mode .db-force-wrap { background: var(--bg-main, #0b1220) !important; }
+html.dark-mode .db-card, body.dark-mode .db-card,
+html.dark-mode .db-card-header, body.dark-mode .db-card-header { background: var(--bg-card, #172033) !important; border-color: var(--border, #273449) !important; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1200px) { .db-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 991px) {
+    .db-grid { grid-template-columns: 1fr; }
+    .db-header { align-items: flex-start; }
+    .db-header > div:last-child { width: 100%; }
+    .db-header > div:last-child .db-btn { flex: 1 1 auto; }
+}
+@media (max-width: 700px) {
+    .db-kpi-grid { gap: 12px; }
+    .db-kpi { min-height: 112px; padding: 16px; border-radius: 14px; }
+    .db-kpi-icon { width: 32px; height: 32px; top: 14px; right: 14px; font-size: 13px; }
+    .db-kpi-value { font-size: 21px; }
+    .db-card-body.chart { height: 270px; }
+    .db-stock-grid { grid-template-columns: 1fr; }
+    .db-stock-tile { grid-template-columns: auto 1fr; }
+    .db-stock-tile .db-btn { grid-column: 1 / -1; grid-row: auto; margin-top: 14px; }
+}
+@media (max-width: 480px) { .db-kpi-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block main_content %}
+<main class="db-force-wrap">
+
+
+    <div class="db-header">
+        <div>
+            <div class="db-eyebrow">BUSINESS OVERVIEW <span aria-hidden="true">·</span> {{ today|date:"l, d F Y" }}</div>
+            <h1>Welcome back, {{ request.user.first_name|default:request.user.username }}</h1>
+            <p>{% if business %}Here's what's happening at <strong>{{ business.name }}</strong> today.{% else %}Set up your business to get started.{% endif %}</p>
+        </div>
+        <div style="display:flex;gap:10px;">
+            <a href="{% url 'sales' %}" class="db-btn db-btn-primary"><i class="fas fa-cash-register"></i> New Sale</a>
+            <a href="{% url 'view_inventory' %}" class="db-btn db-btn-light"><i class="fas fa-boxes"></i> Inventory</a>
+        </div>
+    </div>
+
+    <div class="db-kpi-grid">
+        <div class="db-kpi primary">
+            <div class="db-kpi-label">Total Revenue</div>
+            <div class="db-kpi-value" id="revenue">GH¢0.00</div>
+            <div class="db-kpi-icon"><i class="fas fa-wallet"></i></div>
+        </div>
+        <div class="db-kpi success">
+            <div class="db-kpi-label">Total Profit</div>
+            <div class="db-kpi-value" id="profit">GH¢0.00</div>
+            <div class="db-kpi-icon"><i class="fas fa-chart-line"></i></div>
+        </div>
+        <div class="db-kpi info">
+            <div class="db-kpi-label">Weekly Sales</div>
+            <div class="db-kpi-value" id="weeklySales">GH¢0.00</div>
+            <div class="db-kpi-icon"><i class="fas fa-calendar-week"></i></div>
+        </div>
+        <div class="db-kpi warning">
+            <div class="db-kpi-label">Monthly Sales</div>
+            <div class="db-kpi-value" id="monthlySales">GH¢0.00</div>
+            <div class="db-kpi-icon"><i class="fas fa-calendar-alt"></i></div>
+        </div>
+    </div>
+
+    <div class="db-grid">
+        <div class="db-card">
+            <div class="db-card-header"><div><h6><i class="fas fa-chart-line"></i> Sales Trend</h6><small>Last 7 days</small></div></div>
+            <div class="db-card-body chart"><canvas id="salesChart"></canvas></div>
+        </div>
+        <div class="db-card">
+            <div class="db-card-header"><div><h6><i class="fas fa-fire"></i> Top Products</h6><small>By quantity sold</small></div></div>
+            <div class="db-card-body chart"><canvas id="topProductsChart"></canvas></div>
+        </div>
+    </div>
+
+    <div class="db-grid">
+        <div class="db-card">
+            <div class="db-card-header"><h6><i class="fas fa-wand-magic-sparkles"></i> AI Insights</h6></div>
+            <div class="db-card-body" style="max-height:340px;overflow-y:auto;"><div id="insightsList"><div class="db-muted"><i class="fas fa-circle-info" style="margin-right:6px;"></i>Loading insights…</div></div></div>
+        </div>
+        <div class="db-card">
+            <div class="db-card-header"><div><h6><i class="fas fa-chart-area"></i> Profit Analytics</h6><small>Revenue vs Cost vs Profit</small></div></div>
+            <div class="db-card-body chart"><canvas id="profitChart"></canvas></div>
+        </div>
+    </div>
+
+    <div class="db-card" style="margin-bottom:22px;">
+        <div class="db-card-header"><h6><i class="fas fa-bell" style="color:#dc2626;background:rgba(220,38,38,.1);"></i> Business Alerts</h6><span class="db-online" id="alertCount" style="background:rgba(220,38,38,.1);color:#dc2626;">0</span></div>
+        <div class="db-card-body"><div id="alertsContainer"><div class="db-muted db-center-empty">Loading alerts…</div></div></div>
+    </div>
+
+    <div class="db-grid">
+        <div class="db-card">
+            <div class="db-card-header"><h6><i class="fas fa-chart-bar" style="color:#059669;background:rgba(5,150,105,.1);"></i> AI Sales Forecast</h6></div>
+            <div class="db-card-body"><div class="db-forecast" id="forecastRevenue">GH¢0</div><p class="db-forecast-text" id="forecastText">Loading forecast…</p></div>
+        </div>
+        <div class="db-card">
+            <div class="db-card-header"><h6><i class="fas fa-triangle-exclamation" style="color:#d97706;background:rgba(217,119,6,.1);"></i> Business Risks</h6></div>
+            <div class="db-card-body"><ul class="db-risk-list" id="riskList"><li style="color:#64748b;font-weight:400;">Loading risks…</li></ul></div>
+        </div>
+    </div>
+
+    <div class="db-stock-grid">
+        <div class="db-stock-tile warning">
+            <div class="st-icon"><i class="fas fa-exclamation-triangle"></i></div>
+            <div class="st-value" id="lowStockCount">{{ low_stock_count|default:0 }}</div>
+            <div class="st-label">Products running low</div>
+            <button type="button" class="db-btn db-btn-light" onclick="loadStockModal('low')">View Details</button>
+        </div>
+        <div class="db-stock-tile danger">
+            <div class="st-icon"><i class="fas fa-box-open"></i></div>
+            <div class="st-value" id="outOfStockCount">{{ out_of_stock_count|default:0 }}</div>
+            <div class="st-label">Products out of stock</div>
+            <button type="button" class="db-btn db-btn-light" onclick="loadStockModal('out')">View Details</button>
+        </div>
+    </div>
+
+    <section class="db-chat" aria-labelledby="assistantTitle">
+        <div class="db-chat-header">
+            <div>
+                <strong id="assistantTitle"><i class="fas fa-robot" aria-hidden="true"></i> AI Business Assistant</strong>
+                <small class="db-chat-subtitle">Your business-aware copilot for decisions, operations and growth</small>
+            </div>
+            <span class="db-online" id="assistantStatus" role="status">Ready</span>
+        </div>
+        <div class="db-chat-prompts" aria-label="Suggested questions">
+            <button type="button" onclick="usePrompt('Summarise my sales performance today')">Today’s sales</button>
+            <button type="button" onclick="usePrompt('Which products are running low on stock?')">Low stock</button>
+            <button type="button" onclick="usePrompt('Show my best-selling products')">Best sellers</button>
+            <button type="button" onclick="usePrompt('How can I improve my business cash flow?')">Cash flow advice</button>
+        </div>
+        <div class="db-chat-box" id="chatBox" role="log" aria-live="polite" aria-relevant="additions">
+            <div class="db-chat-msg ai"><strong>Hello! I'm your AI business assistant.</strong><br>Ask me about sales, inventory, profits, or any business insight.</div>
+        </div>
+        <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+        <div class="db-chat-input-row">
+            <input id="chatInput" type="text" maxlength="4000" placeholder="Ask about sales, stock, profit, customers or growth…" autocomplete="off" aria-label="Message the AI Business Assistant">
+            <button type="button" onclick="sendMessage()" class="db-chat-send" id="sendBtn" aria-label="Send message"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+            <button type="button" onclick="clearChat()" class="db-chat-clear" aria-label="Clear chat history" title="Clear chat history"><i class="fas fa-trash" aria-hidden="true"></i></button>
+        </div>
+    </section>
+
+</main>
+
+<div class="modal fade" id="stockModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="border-radius:16px;border:1px solid var(--border,#e4e8ef);overflow:hidden;">
+            <div class="modal-header">
+                <h5 class="modal-title" id="stockModalTitle">Stock Items</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="stockSearch" class="form-control mb-3" placeholder="Search product…" onkeyup="filterStockItems()">
+                <div id="stockModalBody"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block custom_js %}
+<script>
+(function () {
+    'use strict';
+    const charts = {};
+    let stockCache = [];
+    const chatStorageKey = 'ai_chat_history_v2_{{ request.user.pk }}_{{ business.pk|default:"none" }}';
+    let chatHistory = [];
+    try { chatHistory = JSON.parse(localStorage.getItem(chatStorageKey) || '[]'); } catch (_) { chatHistory = []; }
+    let isThinking = false, thinkingElement = null;
+
+    const isDark = document.documentElement.classList.contains('dark-mode');
+    const chartText = isDark ? '#94a3b8' : '#64748b';
+    const chartGrid = isDark ? 'rgba(148,163,184,0.1)' : 'rgba(148,163,184,0.18)';
+    const BRAND = '#4f46e5';
+
+    const CHART_OPTS = {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+            legend: { labels: { color: chartText, font: { size: 11, family: 'Inter' }, boxWidth: 10, usePointStyle: true } },
+            tooltip: { padding: 10, cornerRadius: 8, titleFont: { size: 12 }, bodyFont: { size: 12 } }
+        },
+        scales: {
+            x: { ticks: { color: chartText, font: { size: 11 } }, grid: { display: false }, border: { display: false } },
+            y: { ticks: { color: chartText, font: { size: 11 } }, grid: { color: chartGrid }, border: { display: false }, beginAtZero: true }
+        }
+    };
+
+    function renderChart(id, config) {
+        const canvas = document.getElementById(id);
+        if (!canvas) return;
+        if (charts[id]) charts[id].destroy();
+        charts[id] = new Chart(canvas, config);
+    }
+
+    function money(v) { return 'GH¢' + (Number(v) || 0).toFixed(2); }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        fetch('/api/dashboard/', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(data => {
+            if (!data) return;
+            const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setText('revenue', money(data.total_revenue)); setText('profit', money(data.total_profit));
+            setText('weeklySales', money(data.weekly_sales)); setText('monthlySales', money(data.monthly_sales));
+            setText('lowStockCount', data.low_stock_count ?? 0); setText('outOfStockCount', data.out_of_stock_count ?? 0);
+        }).catch(() => {});
+
+        fetch('/api/sales-chart/?period=7days').then(r => r.ok ? r.json() : null).then(data => {
+            if (!data) return;
+            renderChart('salesChart', { type: 'line', data: { labels: data.labels || [], datasets: [{ label: 'Sales (GH¢)', data: data.data || [], borderColor: BRAND, backgroundColor: 'rgba(79,70,229,0.10)', fill: true, tension: 0.4, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5, pointBackgroundColor: BRAND }] }, options: CHART_OPTS });
+        }).catch(() => {});
+
+        fetch('/api/top-products/?period=7days').then(r => r.ok ? r.json() : null).then(data => {
+            if (!data) return;
+            renderChart('topProductsChart', { type: 'bar', data: { labels: data.labels || [], datasets: [{ label: 'Qty Sold', data: data.data || [], backgroundColor: 'rgba(79,70,229,0.85)', borderRadius: 8, maxBarThickness: 36 }] }, options: CHART_OPTS });
+        }).catch(() => {});
+
+        fetch('/api/profit-analytics/?period=7days').then(r => r.ok ? r.json() : null).then(data => {
+            if (!data) return;
+            renderChart('profitChart', { type: 'line', data: { labels: data.labels || [], datasets: [
+                { label: 'Revenue', data: data.revenue || [], borderColor: '#2563eb', tension: 0.4, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5 },
+                { label: 'Cost', data: data.cost || [], borderColor: '#dc2626', tension: 0.4, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5 },
+                { label: 'Profit', data: data.profit || [], borderColor: '#059669', tension: 0.4, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5 }
+            ]}, options: CHART_OPTS });
+        }).catch(() => {});
+
+        fetch('/api/ai-insights/').then(r => r.ok ? r.json() : null).then(data => {
+            const list = document.getElementById('insightsList');
+            if (!list) return;
+            const insights = (data && data.insights) || [];
+            if (!insights.length) { list.innerHTML = '<div class="db-muted"><i class="fas fa-circle-info" style="margin-right:6px;"></i>No AI insights yet.</div>'; return; }
+            list.innerHTML = '';
+            insights.forEach(ins => {
+                const card = document.createElement('div');
+                card.className = 'db-insight ' + (ins.type || 'info');
+                card.innerHTML = `<div class="db-insight-icon"><i class="${ins.icon || 'fas fa-lightbulb'}"></i></div><div><div class="db-insight-title">${ins.title || ''}</div><div class="db-insight-message">${ins.message || ''}</div></div>`;
+                list.appendChild(card);
+            });
+        }).catch(() => {});
+
+        fetch('/api/business-alerts/').then(r => r.ok ? r.json() : null).then(data => {
+            const container = document.getElementById('alertsContainer'); const countEl = document.getElementById('alertCount');
+            if (!container) return;
+            const alerts = (data && data.alerts) || [];
+            if (countEl) countEl.textContent = alerts.length;
+            if (!alerts.length) { container.innerHTML = '<div class="db-muted db-center-empty">No active business alerts.</div>'; return; }
+            container.innerHTML = '';
+            alerts.forEach(a => {
+                const item = document.createElement('div'); item.className = 'db-alert ' + (['success','warning','danger','info'].includes(a.type) ? a.type : 'info');
+                const content = document.createElement('div'); const title = document.createElement('div'); title.className = 'db-alert-title'; title.textContent = a.title || 'Business alert';
+                const message = document.createElement('div'); message.className = 'db-alert-message'; message.textContent = a.message || ''; content.append(title, message);
+                const time = document.createElement('div'); time.className = 'db-alert-time'; time.textContent = a.created_at || ''; item.append(content, time); container.appendChild(item);
+            });
+        }).catch(() => {});
+
+        fetch('/api/sales-forecast/').then(r => r.ok ? r.json() : null).then(data => {
+            const revEl = document.getElementById('forecastRevenue'), txtEl = document.getElementById('forecastText');
+            if (!revEl || !txtEl) return;
+            if (!data || !data.forecast_sales) { revEl.textContent = 'GH¢0'; txtEl.textContent = 'No forecast available yet.'; return; }
+            const fArr = data.forecast_sales, aArr = data.actual_sales;
+            const fVal = fArr.length ? fArr[fArr.length - 1] : 0;
+            const aVal = aArr.length ? aArr.reduce((a, b) => a + b, 0) : 0;
+            let msg = 'Forecast generated successfully.';
+            if (aVal > 0 && fVal > aVal) msg = 'Sales expected to increase 📈';
+            else if (aVal > 0 && fVal < aVal) msg = 'Possible sales drop detected ⚠️';
+            revEl.textContent = 'GH¢' + Math.round(fVal); txtEl.textContent = msg;
+        }).catch(() => {});
+
+        fetch('/api/business-risks/').then(r => r.ok ? r.json() : null).then(data => {
+            const list = document.getElementById('riskList'); if (!list) return;
+            const risks = data || [];
+            if (!risks.length) { list.innerHTML = '<li style="color:#059669;border:none;"><i class="fas fa-check-circle" style="margin-right:6px;"></i>No major risks detected.</li>'; return; }
+            list.innerHTML = '';
+            risks.forEach(r => { const li = document.createElement('li'); const icon = document.createElement('i'); icon.className = 'fas fa-exclamation-circle'; icon.setAttribute('aria-hidden', 'true'); icon.style.marginRight = '6px'; li.append(icon, document.createTextNode(String(r))); list.appendChild(li); });
+        }).catch(() => {});
+
+        loadChatHistory();
+        const chatInput = document.getElementById('chatInput');
+        if (chatInput) chatInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+    });
+
+    window.loadStockModal = function (type) {
+        const body = document.getElementById('stockModalBody'); if (!body) return;
+        body.innerHTML = '<div class="text-center py-3"><i class="fas fa-spinner fa-spin"></i> Loading…</div>';
+        fetch('/api/inventory-modal/?type=' + encodeURIComponent(type)).then(r => r.ok ? r.json() : []).then(data => {
+            stockCache = data || []; renderStockItems(stockCache);
+            new bootstrap.Modal(document.getElementById('stockModal')).show();
+        }).catch(() => { body.innerHTML = '<div class="text-danger">Failed to load.</div>'; });
+    };
+
+    function renderStockItems(items) {
+        const body = document.getElementById('stockModalBody'); if (!body) return;
+        body.innerHTML = '';
+        if (!items.length) { const empty = document.createElement('p'); empty.className = 'text-muted text-center py-3'; empty.textContent = 'No products found.'; body.appendChild(empty); return; }
+        items.forEach(item => {
+            const row = document.createElement('div'); row.className = 'db-stock-modal-row';
+            const name = document.createElement('strong'); name.textContent = item.product_name || 'Unnamed product';
+            const quantity = document.createElement('span'); quantity.textContent = String(item.stock_quantity ?? 0);
+            row.append(name, quantity); body.appendChild(row);
+        });
+    }
+
+    window.filterStockItems = function () {
+        const q = (document.getElementById('stockSearch').value || '').toLowerCase();
+        renderStockItems(stockCache.filter(i => i.product_name.toLowerCase().includes(q)));
+    };
+
+    function getCsrfToken() { const el = document.querySelector('[name=csrfmiddlewaretoken]'); return el ? el.value : (document.querySelector('meta[name=csrf-token]')?.content || ''); }
+    function persistChatHistory() { try { localStorage.setItem(chatStorageKey, JSON.stringify(chatHistory.slice(-50))); } catch (_) { /* storage may be disabled */ } }
+
+    function formatAIResponse(text) {
+        if (!text) return 'No response received.';
+        let formatted = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/^### (.*?)$/gm, '<h4>$1</h4>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>').replace(/`([^`]+)`/g, '<code>$1</code>')
+            .replace(/^- (.*?)$/gm, '<li>$1</li>').replace(/^\d+\. (.*?)$/gm, '<li>$1</li>')
+            .replace(/\n/g, '<br>');
+        formatted = formatted.replace(/(<li>.*?<\/li>)/g, m => '<ul style="margin:6px 0 6px 20px;padding:0;">' + m + '</ul>');
+        formatted = formatted.replace(/<\/ul>\s*<ul>/g, '');
+        return formatted;
+    }
+
+    function showThinking() {
+        if (isThinking) return; isThinking = true;
+        const chatBox = document.getElementById('chatBox'), input = document.getElementById('chatInput'), btn = document.getElementById('sendBtn');
+        if (input) input.disabled = true; if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; }
+        thinkingElement = document.createElement('div'); thinkingElement.className = 'db-chat-msg ai'; thinkingElement.style.color = '#94a3b8';
+        thinkingElement.innerHTML = 'Thinking<span style="display:inline-flex;gap:3px;margin-left:8px;"><span style="width:6px;height:6px;border-radius:50%;background:#4f46e5;animation:onlinePulse 1.4s infinite;"></span><span style="width:6px;height:6px;border-radius:50%;background:#4f46e5;animation:onlinePulse 1.4s infinite;animation-delay:.2s;"></span><span style="width:6px;height:6px;border-radius:50%;background:#4f46e5;animation:onlinePulse 1.4s infinite;animation-delay:.4s;"></span></span>';
+        chatBox.appendChild(thinkingElement); chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function hideThinking() {
+        isThinking = false; if (thinkingElement) { thinkingElement.remove(); thinkingElement = null; }
+        const input = document.getElementById('chatInput'), btn = document.getElementById('sendBtn');
+        if (input) input.disabled = false; if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i>'; }
+    }
+
+    function addChatMessage(type, text, persist = true) {
+        const chatBox = document.getElementById('chatBox'), div = document.createElement('div');
+        div.className = 'db-chat-msg ' + (type === 'user' ? 'user' : 'ai');
+        if (type === 'ai') div.innerHTML = formatAIResponse(text); else div.textContent = text;
+        chatBox.appendChild(div); chatBox.scrollTop = chatBox.scrollHeight;
+        if (persist) { chatHistory.push({ type, text }); chatHistory = chatHistory.slice(-50); persistChatHistory(); }
+    }
+
+    window.sendMessage = function () {
+        if (isThinking) return;
+        const input = document.getElementById('chatInput'); if (!input) return;
+        const message = input.value.trim(); if (!message) return;
+        addChatMessage('user', message); input.value = ''; showThinking();
+        fetch('/api/ai-chat/', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() }, body: JSON.stringify({ message }) })
+            .then(async response => { const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || data.reply || 'Request failed'); return data; })
+            .then(data => { hideThinking(); addChatMessage('ai', data.reply || 'No response received.'); })
+            .catch(error => { hideThinking(); addChatMessage('ai', error.message || '⚠️ Sorry, I encountered an error.'); });
+    };
+
+    window.usePrompt = function (prompt) { const input = document.getElementById('chatInput'); if (!input) return; input.value = prompt; input.focus(); window.sendMessage(); };
+
+    function renderHistory(messages) {
+        const chatBox = document.getElementById('chatBox'); if (!chatBox) return;
+        chatBox.innerHTML = '';
+        if (!messages.length) { chatBox.innerHTML = '<div class="db-chat-msg ai"><strong>Welcome!</strong> Ask me about your sales, inventory, profits or business growth.</div>'; return; }
+        messages.forEach(msg => addChatMessage(msg.type, msg.text, false));
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function loadChatHistory() {
+        const cached = Array.isArray(chatHistory) ? chatHistory : [];
+        fetch('/api/ai-chat-history/', { credentials: 'same-origin' })
+            .then(response => response.ok ? response.json() : Promise.reject())
+            .then(rows => {
+                const messages = [];
+                (Array.isArray(rows) ? rows.slice().reverse() : []).forEach(row => {
+                    if (row.message) messages.push({ type: 'user', text: row.message });
+                    if (row.reply) messages.push({ type: 'ai', text: row.reply });
+                });
+                chatHistory = messages.slice(-50); persistChatHistory(); renderHistory(chatHistory);
+            })
+            .catch(() => renderHistory(cached));
+    }
+
+    window.clearChat = function () {
+        if (isThinking) hideThinking();
+        if (!window.confirm('Clear your saved assistant conversation?')) return;
+        fetch('/api/ai-chat-history/', { method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRFToken': getCsrfToken() } })
+            .then(response => { if (!response.ok) throw new Error('Could not clear chat history.'); chatHistory = []; persistChatHistory(); renderHistory([]); })
+            .catch(error => { addChatMessage('ai', error.message || 'Unable to clear chat history.'); });
+    };
+})();
+</script>
+{% endblock %}

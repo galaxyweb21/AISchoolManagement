@@ -1,0 +1,73 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Allocate Stock · {{ product.product_name }}{% endblock %}
+
+{% block main_content %}
+<div style="margin-left: 280px; padding: 100px 24px 40px 24px; min-height: 100vh; background-color: var(--bg-main, #f8fafc);">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main, #0f172a); margin: 0;">Allocate Stock</h1>
+            <p style="margin: 5px 0 0; color: var(--text-muted, #64748b); font-size: 14px;">Distribute <strong>{{ product.product_name }}</strong> across warehouses. Total to allocate: <strong>{{ product.stock_quantity }}</strong></p>
+        </div>
+        <a href="{% url 'view_inventory' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left"></i> Back</a>
+    </div>
+
+    <div class="card border-0 shadow-sm" style="border-radius: 16px; background: var(--bg-card, #fff); max-width: 700px;">
+        <div class="card-body p-4">
+            <form method="post" id="allocForm">
+                {% csrf_token %}
+                {% for row in rows %}
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                    <div>
+                        <div style="font-weight: 700; color: var(--text-main, #0f172a);">{{ row.warehouse.name }}</div>
+                        <small class="text-muted">{{ row.warehouse.location|default:"No location" }}</small>
+                    </div>
+                    <input type="number" name="qty_{{ row.warehouse.id }}" value="{{ row.quantity }}" min="0" class="form-control wh-qty" style="max-width: 120px;" data-target="{{ product.stock_quantity }}">
+                </div>
+                {% empty %}
+                <p class="text-muted">No active warehouses. <a href="{% url 'warehouse_create' %}">Create one first</a>.</p>
+                {% endfor %}
+
+                {% if rows %}
+                <div class="alert alert-info d-flex justify-content-between mt-4">
+                    <span>Allocated so far</span>
+                    <strong id="sumValue">0</strong>
+                </div>
+                <button type="submit" class="btn btn-primary w-100"><i class="fas fa-save me-2"></i> Save Allocation</button>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block custom_js %}
+<script>
+    document.querySelectorAll('input[type="number"]').forEach(el => el.classList.add('form-control'));
+
+    const inputs = document.querySelectorAll('.wh-qty');
+    const target = inputs.length ? parseInt(inputs[0].dataset.target, 10) : 0;
+    const sumEl = document.getElementById('sumValue');
+
+    function recalc() {
+        let sum = 0;
+        inputs.forEach(el => sum += parseInt(el.value, 10) || 0);
+        sumEl.textContent = sum + ' / ' + target;
+        sumEl.style.color = (sum === target) ? '#10b981' : '#ef4444';
+    }
+
+    inputs.forEach(el => el.addEventListener('input', recalc));
+    recalc();
+
+    document.getElementById('allocForm')?.addEventListener('submit', function(e) {
+        let sum = 0;
+        inputs.forEach(el => sum += parseInt(el.value, 10) || 0);
+        if (sum !== target) {
+            e.preventDefault();
+            alert('Quantities must add up to ' + target + '. You have ' + sum + '.');
+        }
+    });
+</script>
+{% endblock %}

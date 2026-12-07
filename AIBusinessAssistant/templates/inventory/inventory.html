@@ -1,0 +1,224 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{% if form.instance.pk %}Edit{% else %}Add{% endif %} Product · {{ business.name }}{% endblock %}
+
+{% block main_content %}
+<div style="margin-left: 280px; padding: 100px 24px 40px 24px; min-height: 100vh; background-color: var(--bg-main, #f8fafc);">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main, #0f172a); margin: 0;">
+                {% if form.instance.pk %}Edit Product{% else %}Add New Product{% endif %}
+            </h1>
+            <p style="margin: 5px 0 0; color: var(--text-muted, #64748b); font-size: 14px;">Fill in the product details below.</p>
+        </div>
+        <div>
+            <a href="{% url 'view_inventory' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Inventory
+            </a>
+        </div>
+    </div>
+
+    {% include 'partials/_alerts.html' %}
+
+    <form method="POST" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger mb-4">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="row g-4">
+            <!-- LEFT: FORM -->
+            <div class="col-lg-8">
+
+                <!-- GENERAL INFO -->
+                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px; background: var(--bg-card, #fff);">
+                    <div class="card-header bg-transparent border-bottom p-4">
+                        <h5 class="fw-bold m-0" style="color: var(--text-main, #0f172a);">
+                            <i class="fas fa-info-circle text-primary me-2"></i> General Information
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Category</label>
+                                {{ form.category }}
+                                {{ form.category.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Product Name</label>
+                                {{ form.product_name }}
+                                {{ form.product_name.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Brand</label>
+                                {{ form.brand }}
+                                {{ form.brand.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Unit</label>
+                                {{ form.unit }}
+                                {{ form.unit.errors }}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-bold">Description</label>
+                                {{ form.description }}
+                                {{ form.description.errors }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- IDENTITY -->
+                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px; background: var(--bg-card, #fff);">
+                    <div class="card-header bg-transparent border-bottom p-4">
+                        <h5 class="fw-bold m-0" style="color: var(--text-main, #0f172a);">
+                            <i class="fas fa-fingerprint text-primary me-2"></i> Product Identity
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">SKU</label>
+                                {{ form.sku }}
+                                <small class="text-muted">Leave blank to auto-generate.</small>
+                                {{ form.sku.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Barcode</label>
+                                {{ form.barcode }}
+                                {{ form.barcode.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">QR Code</label>
+                                {{ form.qr_code }}
+                                {{ form.qr_code.errors }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PRICING -->
+                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px; background: var(--bg-card, #fff);">
+                    <div class="card-header bg-transparent border-bottom p-4">
+                        <h5 class="fw-bold m-0" style="color: var(--text-main, #0f172a);">
+                            <i class="fas fa-tag text-primary me-2"></i> Pricing
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Cost Price</label>
+                                {{ form.cost_price }}
+                                {{ form.cost_price.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Selling Price</label>
+                                {{ form.selling_price }}
+                                {{ form.selling_price.errors }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STOCK -->
+                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px; background: var(--bg-card, #fff);">
+                    <div class="card-header bg-transparent border-bottom p-4">
+                        <h5 class="fw-bold m-0" style="color: var(--text-main, #0f172a);">
+                            <i class="fas fa-boxes text-primary me-2"></i> Inventory
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Stock Quantity</label>
+                                {{ form.stock_quantity }}
+                                {{ form.stock_quantity.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Minimum Stock</label>
+                                {{ form.minimum_stock }}
+                                {{ form.minimum_stock.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Maximum Stock</label>
+                                {{ form.maximum_stock }}
+                                {{ form.maximum_stock.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Reorder Level</label>
+                                {{ form.reorder_level }}
+                                {{ form.reorder_level.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Reorder Quantity</label>
+                                {{ form.reorder_quantity }}
+                                {{ form.reorder_quantity.errors }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 mb-4" style="padding: 14px; font-size: 15px;">
+                    <i class="fas fa-save me-2"></i> {% if form.instance.pk %}Save Changes{% else %}Create Product{% endif %}
+                </button>
+            </div>
+
+            <!-- RIGHT: MEDIA & OPTIONS -->
+            <div class="col-lg-4">
+
+                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px; background: var(--bg-card, #fff);">
+                    <div class="card-header bg-transparent border-bottom p-4">
+                        <h5 class="fw-bold m-0" style="color: var(--text-main, #0f172a);">
+                            <i class="fas fa-image text-primary me-2"></i> Product Image
+                        </h5>
+                    </div>
+                    <div class="card-body p-4 text-center">
+                        {% if form.instance.product_image %}
+                            <img src="{{ form.instance.product_image.url }}" class="img-fluid rounded mb-3" style="max-height: 200px;">
+                        {% endif %}
+                        {{ form.product_image }}
+                        {{ form.product_image.errors }}
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm" style="border-radius: 16px; background: var(--bg-card, #fff);">
+                    <div class="card-header bg-transparent border-bottom p-4">
+                        <h5 class="fw-bold m-0" style="color: var(--text-main, #0f172a);">
+                            <i class="fas fa-sliders-h text-primary me-2"></i> Options
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="form-check form-switch mb-3">
+                            {{ form.featured }}
+                            <label class="form-check-label fw-bold ms-2">Featured Product</label>
+                        </div>
+                        <div class="form-check form-switch mb-3">
+                            {{ form.track_stock }}
+                            <label class="form-check-label fw-bold ms-2">Track Stock</label>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-bold">Status</label>
+                            {{ form.status }}
+                            {{ form.status.errors }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block custom_js %}
+<script>
+    // Apply form-control to all form fields that need it
+    document.querySelectorAll('input, select, textarea').forEach(el => {
+        if (!el.classList.contains('form-check-input') && el.type !== 'checkbox' && el.type !== 'file') {
+            el.classList.add('form-control');
+        }
+    });
+</script>
+{% endblock %}

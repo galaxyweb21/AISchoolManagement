@@ -1,0 +1,68 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{% if is_edit %}Edit{% else %}New{% endif %} Template{% endblock %}
+
+{% block main_content %}
+<div style="margin-left: 280px; padding: 100px 24px 40px 24px; min-height: 100vh; background-color: var(--bg-main, #f8fafc);">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main, #0f172a); margin: 0;">
+                {% if is_edit %}Edit Label Template{% else %}Create Label Template{% endif %}
+            </h1>
+            <p style="margin: 5px 0 0; color: var(--text-muted, #64748b); font-size: 14px;">Configure reusable barcode and price label layouts.</p>
+        </div>
+        <a href="{% url 'template_list' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left"></i> Back
+        </a>
+    </div>
+
+    {% include 'partials/_alerts.html' %}
+
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="card border-0 shadow-sm" style="border-radius: 16px; background: var(--bg-card, #fff); max-width: 900px;">
+            <div class="card-header bg-transparent border-bottom p-4">
+                <h5 class="fw-bold m-0" style="color: var(--text-main, #0f172a);">Template Information</h5>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3">
+                    {% for field in form %}
+                    <div class="col-md-6 {% if field.name == 'name' %}col-md-12{% endif %}">
+                        <label class="form-label fw-bold">
+                            {{ field.label }}
+                            {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                        </label>
+                        {{ field }}
+                        {% if field.help_text %}
+                            <small class="text-muted d-block mt-1">{{ field.help_text }}</small>
+                        {% endif %}
+                        {% for error in field.errors %}
+                            <div class="text-danger small mt-1 fw-bold">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-top p-4 d-flex justify-content-end gap-2">
+                <a href="{% url 'template_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save me-1"></i> Save Template
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block custom_js %}
+<script>
+    // Force bootstrap styling on form widgets
+    document.querySelectorAll('input[type="text"], input[type="number"], select').forEach(el => {
+        if (!el.classList.contains('form-check-input')) el.classList.add('form-control');
+    });
+    document.querySelectorAll('input[type="checkbox"]').forEach(el => el.classList.add('form-check-input'));
+</script>
+{% endblock %}

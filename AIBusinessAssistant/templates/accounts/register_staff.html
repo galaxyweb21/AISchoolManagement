@@ -1,0 +1,121 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Register Staff · {{ business.name }}{% endblock %}
+
+{% block main_content %}
+<div style="margin-left: 280px; padding: 100px 24px 40px 24px; min-height: 100vh; background-color: var(--bg-main, #f8fafc);">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main, #0f172a); margin: 0;">Register Staff</h1>
+            <p style="margin: 5px 0 0; color: var(--text-muted, #64748b); font-size: 14px;">Create an employee account and assign a role.</p>
+        </div>
+        <a href="{% url 'staff_list' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left"></i> Back to Staff</a>
+    </div>
+
+    {% include 'partials/_alerts.html' %}
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm" style="border-radius: 16px; background: var(--bg-card, #fff);">
+                    <div class="card-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Username</label>
+                                {{ form.username }} {{ form.username.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Email</label>
+                                {{ form.email }} {{ form.email.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">First Name</label>
+                                {{ form.first_name }} {{ form.first_name.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Last Name</label>
+                                {{ form.last_name }} {{ form.last_name.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Address</label>
+                                {{ pform.address }} {{ pform.address.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Phone</label>
+                                {{ pform.contact }} {{ pform.contact.errors }}
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">Role</label>
+                                {{ pform.role_type }}
+                                <small class="text-muted d-block mt-1">Cashier: sales only · Sales: sales + customers · Admin: full access · Branch Manager: reports + staff</small>
+                                {{ pform.role_type.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Password</label>
+                                {{ form.password1 }} {{ form.password1.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Confirm Password</label>
+                                {{ form.password2 }} {{ form.password2.errors }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent border-top p-4">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-user-plus me-1"></i> Create Staff Account
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SIDEBAR -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px; background: var(--bg-card, #fff);">
+                    <div class="card-header bg-transparent border-bottom p-4">
+                        <h6 class="fw-bold m-0" style="color: var(--text-main, #0f172a);"><i class="fas fa-building text-primary me-2"></i> Business</h6>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="fw-bold" style="color: var(--text-main, #0f172a);">{{ business.name }}</div>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm" style="border-radius: 16px; background: var(--bg-card, #fff);">
+                    <div class="card-header bg-transparent border-bottom p-4">
+                        <h6 class="fw-bold m-0" style="color: var(--text-main, #0f172a);"><i class="fas fa-chart-pie text-primary me-2"></i> Current Staff</h6>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Total Staff</span>
+                            <strong style="color: var(--text-main, #0f172a);">{{ total_staff|default:0 }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Admins</span>
+                            <strong style="color: #ef4444;">{{ admin_count|default:0 }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Cashiers</span>
+                            <strong style="color: #10b981;">{{ cashier_count|default:0 }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-2">
+                            <span class="text-muted">Today</span>
+                            <strong style="color: #f59e0b;">{{ today_staff|default:0 }}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block custom_js %}
+<script>
+    document.querySelectorAll('input, select, textarea').forEach(el => {
+        if (!el.classList.contains('form-check-input') && el.type !== 'checkbox') el.classList.add('form-control');
+    });
+</script>
+{% endblock %}

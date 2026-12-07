@@ -1,0 +1,53 @@
+<footer class="main-footer">
+    <div class="footer-left">
+        <strong>© {% now "Y" %}</strong>
+        <span>Business Assistant</span>
+    </div>
+
+    <div class="footer-right">
+        <div class="system-status">
+            <span class="status-dot"></span>
+            <span>System Online</span>
+        </div>
+        <span class="footer-version">v3.0</span>
+    </div>
+</footer>
+
+<style>
+.main-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px 24px;
+    margin-left: var(--sidebar-width);
+    border-top: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-muted);
+    font-size: 13px;
+    transition: margin-left var(--speed) var(--ease);
+}
+body.sidebar-collapse .main-footer { margin-left: var(--sidebar-mini); }
+.main-footer .footer-left { display: flex; align-items: center; gap: 8px; }
+.main-footer .footer-left strong { color: var(--text-main); }
+.main-footer .footer-right { display: flex; align-items: center; gap: 16px; }
+.system-status { display: flex; align-items: center; gap: 6px; }
+.status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #22c55e; position: relative;
+}
+.status-dot::after {
+    content: ""; position: absolute; inset: 0;
+    border-radius: 50%; background: #22c55e;
+    animation: footerPulse 1.5s infinite;
+}
+@keyframes footerPulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.6); opacity: 0; }
+}
+.dark-mode .main-footer { background: var(--bg-card); }
+@media (max-width: 991px) {
+    .main-footer { margin-left: 0 !important; padding: 12px 16px; }
+}
+</style>

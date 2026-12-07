@@ -1,0 +1,27 @@
+{% if messages %}
+<div class="toast-stack">
+    {% for message in messages %}
+    <div class="toast-item toast-{{ message.tags|default:'info' }}" data-autodismiss="6000">
+        <div class="toast-icon">
+            {% if 'success' in message.tags %}<i class="fas fa-check-circle"></i>
+            {% elif 'error' in message.tags or 'danger' in message.tags %}<i class="fas fa-times-circle"></i>
+            {% elif 'warning' in message.tags %}<i class="fas fa-exclamation-triangle"></i>
+            {% elif 'debug' in message.tags %}<i class="fas fa-bug"></i>
+            {% else %}<i class="fas fa-info-circle"></i>{% endif %}
+        </div>
+        <div class="toast-body">
+            <div class="toast-title">
+                {% if 'success' in message.tags %}Success
+                {% elif 'error' in message.tags or 'danger' in message.tags %}Error
+                {% elif 'warning' in message.tags %}Warning
+                {% elif 'debug' in message.tags %}Debug
+                {% else %}Notice{% endif %}
+            </div>
+            <div class="toast-text">{{ message }}</div>
+        </div>
+        <button type="button" class="toast-close" aria-label="Dismiss"><i class="fas fa-times"></i></button>
+        <div class="toast-progress"></div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}

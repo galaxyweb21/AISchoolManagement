@@ -1,0 +1,53 @@
+{% load static %}
+
+<!-- jQuery -->
+<script src="{% static 'js/jquery-3.7.1.min.js' %}"></script>
+
+<!-- Bootstrap 5 bundle (includes Popper) -->
+<script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+
+<!-- Chart.js -->
+<script src="{% static 'js/chart.umd.min.js' %}"></script>
+
+<!-- Flatpickr -->
+
+<script src="{% static 'js/flatpickr.js' %}"></script>
+
+<!-- DataTables BS5 -->
+<script src="{% static 'js/jquery.dataTables.min.js' %}"></script>
+<script src="{% static 'js/dataTables.bootstrap5.min.js' %}"></script>
+
+<!-- jsPDF -->
+<script src="{% static 'js/jspdf.umd.min.js' %}"></script>
+
+<!-- Barcode / QR (local) -->
+<script src="{% static 'barcode/JsBarcode.all.min.js' %}"></script>
+<script src="{% static 'barcode/qrcode.min.js' %}"></script>
+
+<!-- Sortable -->
+<script src="{% static 'js/Sortable.min.js' %}"></script>
+
+<!-- ENTERPRISE JS (wait for DOM to be ready) -->
+<script src="{% static 'js/enterprise.js' %}?v=3" defer></script>
+
+<!-- Auto-init helpers -->
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Init flatpickr
+        if (window.flatpickr) {
+            document.querySelectorAll('.date-picker').forEach(el => {
+                flatpickr(el, { dateFormat: 'Y-m-d', allowInput: true });
+            });
+            document.querySelectorAll('.datetime-picker').forEach(el => {
+                flatpickr(el, { enableTime: true, dateFormat: 'Y-m-d H:i', allowInput: true });
+            });
+        }
+
+        // Init Bootstrap 5 tooltips
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+            if (window.bootstrap && bootstrap.Tooltip) new bootstrap.Tooltip(el);
+        });
+    });
+</script>
+
+{% block script %}{% endblock %}

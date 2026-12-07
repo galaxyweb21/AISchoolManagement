@@ -1,0 +1,468 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register · Business Assistant</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'plugins/fontawesome-free/css/all.min.css' %}">
+
+<style>
+:root{
+    --primary:#6366f1;
+    --primary-dark:#4f46e5;
+    --bg-main:#020617;
+    --text-main:#f8fafc;
+    --text-muted:#94a3b8;
+    --border:rgba(255,255,255,0.08);
+    --success:#10b981;
+    --danger:#ef4444;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    background:
+        radial-gradient(circle at 10% 10%, rgba(99,102,241,0.22), transparent 30%),
+        radial-gradient(circle at 90% 90%, rgba(59,130,246,0.18), transparent 30%),
+        var(--bg-main);
+    color:var(--text-main);
+    padding:30px 20px;
+    position:relative;
+    overflow-x:hidden;
+}
+body::before, body::after{
+    content:"";position:fixed;width:600px;height:600px;border-radius:50%;
+    filter:blur(120px);opacity:.3;pointer-events:none;animation:float 20s ease-in-out infinite;
+}
+body::before{background:#6366f1;top:-250px;left:-200px;}
+body::after{background:#3b82f6;bottom:-250px;right:-200px;animation-delay:-10s;}
+@keyframes float{0%,100%{transform:translate(0,0)}50%{transform:translate(50px,-30px)}}
+
+.auth-wrapper{
+    position:relative;z-index:2;
+    max-width:1200px;margin:auto;
+    background:rgba(15,23,42,0.85);
+    backdrop-filter:blur(24px);
+    border:1px solid var(--border);
+    border-radius:32px;
+    overflow:hidden;
+    display:flex;
+    box-shadow:0 40px 80px rgba(0,0,0,0.5);
+    animation:fadeUp .6s cubic-bezier(.4,0,.2,1);
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+
+.auth-left{
+    width:38%;
+    padding:60px 50px;
+    background:linear-gradient(135deg, rgba(99,102,241,0.95), rgba(79,70,229,0.95));
+    color:#fff;
+    position:relative;
+    overflow:hidden;
+}
+.auth-left::before,.auth-left::after{
+    content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,0.06);
+}
+.auth-left::before{width:400px;height:400px;top:-100px;right:-150px;}
+.auth-left::after{width:300px;height:300px;bottom:-100px;left:-100px;}
+
+.brand-mark{position:relative;z-index:1;display:flex;align-items:center;gap:14px;margin-bottom:36px;}
+.brand-icon{width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,0.16);display:flex;align-items:center;justify-content:center;font-size:22px;}
+.brand-text{display:flex;flex-direction:column;line-height:1.25;}
+.brand-name{font-weight:800;font-size:18px;}
+.brand-tagline{font-size:11px;text-transform:uppercase;letter-spacing:.8px;opacity:.8;}
+
+.auth-left h1{position:relative;z-index:1;font-size:34px;font-weight:800;line-height:1.2;margin-bottom:16px;letter-spacing:-0.5px;}
+.auth-left p{position:relative;z-index:1;font-size:15px;line-height:1.75;opacity:.9;max-width:420px;}
+
+.feature-list{position:relative;z-index:1;margin-top:36px;display:flex;flex-direction:column;gap:14px;}
+.feature-item{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:500;}
+.feature-item i{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+
+.auth-right{width:62%;padding:50px 55px;}
+
+.auth-title{margin-bottom:28px;}
+.auth-title h2{font-size:30px;font-weight:800;margin-bottom:8px;letter-spacing:-0.5px;}
+.auth-title p{color:var(--text-muted);font-size:14px;}
+
+/* progress */
+.progress-wrap{margin-bottom:28px;}
+.progress-header{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:8px;}
+.progress-header span:last-child{color:var(--text-main);}
+.progress-track{height:8px;background:rgba(255,255,255,0.06);border-radius:999px;overflow:hidden;border:1px solid var(--border);}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#6366f1,#4f46e5);border-radius:999px;transition:width .35s ease;}
+
+/* section */
+.form-section{margin-bottom:28px;}
+.section-title{
+    display:flex;align-items:center;gap:10px;
+    font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;
+    color:#a5b4fc;margin-bottom:16px;
+}
+.section-title i{
+    width:28px;height:28px;border-radius:9px;
+    background:rgba(99,102,241,0.15);
+    display:flex;align-items:center;justify-content:center;font-size:12px;
+}
+
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.form-grid .full-width{grid-column:span 2;}
+
+.form-group{display:flex;flex-direction:column;}
+.form-group label{
+    font-size:13px;font-weight:600;color:var(--text-main);margin-bottom:8px;
+}
+
+.form-control,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="file"],
+select,
+textarea{
+    width:100%;height:52px;
+    border-radius:13px;
+    border:1px solid rgba(255,255,255,0.1);
+    background:rgba(2,6,23,0.5);
+    color:var(--text-main);
+    padding:0 16px;
+    font-size:14px;
+    font-family:inherit;
+    transition:all .25s ease;
+}
+textarea{height:auto;min-height:100px;padding:14px 16px;resize:vertical;}
+
+.form-control:focus,
+input:focus,
+select:focus,
+textarea:focus{
+    outline:none;
+    border-color:#6366f1;
+    background:rgba(15,23,42,0.8);
+    box-shadow:0 0 0 4px rgba(99,102,241,0.15);
+}
+
+input[type="file"]{
+    padding:12px;
+    cursor:pointer;
+}
+input[type="file"]::file-selector-button{
+    border:none;
+    background:rgba(99,102,241,0.2);
+    color:#c7d2fe;
+    padding:8px 14px;
+    border-radius:10px;
+    cursor:pointer;
+    margin-right:12px;
+    font-weight:600;
+    font-size:13px;
+}
+
+.errorlist{list-style:none;padding:0;margin:6px 0 0;color:#fca5a5;font-size:12px;font-weight:600;}
+
+/* password meter */
+.pw-meter{margin-top:10px;}
+.pw-meter-track{height:6px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;}
+.pw-meter-fill{height:100%;width:0%;border-radius:999px;background:transparent;transition:all .25s ease;}
+.pw-meter-label{margin-top:6px;font-size:12px;font-weight:700;color:var(--text-muted);}
+
+.pw-checklist{
+    list-style:none;padding:0;margin:10px 0 0;
+    display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;
+}
+.pw-checklist li{
+    display:flex;align-items:center;gap:6px;
+    font-size:11.5px;color:var(--text-muted);transition:color .2s;
+}
+.pw-checklist li i{font-size:10px;color:rgba(255,255,255,0.25);transition:color .2s;}
+.pw-checklist li.met{color:#a7f3d0;}
+.pw-checklist li.met i{color:var(--success);}
+
+.pw-match{display:none;align-items:center;gap:6px;margin-top:8px;font-size:12px;font-weight:600;}
+.pw-match.match{color:#a7f3d0;}
+.pw-match.match i{color:var(--success);}
+.pw-match.no-match{color:#fecaca;}
+.pw-match.no-match i{color:var(--danger);}
+
+.auth-btn{
+    width:100%;height:56px;border:none;border-radius:14px;
+    background:linear-gradient(135deg,#6366f1,#4f46e5);
+    color:#fff;font-size:15px;font-weight:700;
+    cursor:pointer;transition:all .25s ease;
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    box-shadow:0 12px 30px rgba(99,102,241,0.35);
+    margin-top:8px;
+}
+.auth-btn:hover{transform:translateY(-2px);box-shadow:0 18px 40px rgba(99,102,241,0.5);}
+
+.auth-footer{margin-top:22px;text-align:center;font-size:14px;color:var(--text-muted);}
+.auth-footer a{color:#a5b4fc;font-weight:700;text-decoration:none;}
+.auth-footer a:hover{color:#fff;}
+
+@media(max-width:991px){
+    .auth-wrapper{flex-direction:column}
+    .auth-left{display:none}
+    .auth-right{width:100%;padding:32px 24px}
+    .form-grid{grid-template-columns:1fr}
+    .form-grid .full-width{grid-column:span 1}
+}
+</style>
+</head>
+<body>
+
+<div class="auth-wrapper">
+
+    <div class="auth-left">
+        <div>
+            <div class="brand-mark">
+                <div class="brand-icon"><i class="fas fa-gem"></i></div>
+                <div class="brand-text">
+                    <span class="brand-name">Business Assistant</span>
+                    <span class="brand-tagline">Smart ERP Platform</span>
+                </div>
+            </div>
+
+            <h1>Launch your business in minutes.</h1>
+            <p>Everything you need to run a modern business — from day one. Full ERP in a single, elegant workspace.</p>
+
+            <div class="feature-list">
+                <div class="feature-item"><i class="fas fa-check"></i> Full inventory + POS included</div>
+                <div class="feature-item"><i class="fas fa-check"></i> Multi-user staff accounts</div>
+                <div class="feature-item"><i class="fas fa-check"></i> AI-powered business insights</div>
+                <div class="feature-item"><i class="fas fa-check"></i> Free forever for one business</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="auth-right">
+
+        <div class="auth-title">
+            <h2>Create your business account</h2>
+            <p>Register and set up your ERP system in under a minute.</p>
+        </div>
+
+        <div class="progress-wrap">
+            <div class="progress-header">
+                <span>Registration progress</span>
+                <span id="progressPct">0%</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" id="registerForm" novalidate>
+            {% csrf_token %}
+
+            <!-- ACCOUNT -->
+            <div class="form-section">
+                <div class="section-title"><i class="fas fa-user"></i> Account Information</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="{{ form.username.id_for_label }}">Username</label>
+                        {{ form.username }}
+                        {{ form.username.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ form.email.id_for_label }}">Email address</label>
+                        {{ form.email }}
+                        {{ form.email.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ form.first_name.id_for_label }}">First name</label>
+                        {{ form.first_name }}
+                        {{ form.first_name.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ form.last_name.id_for_label }}">Last name</label>
+                        {{ form.last_name }}
+                        {{ form.last_name.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ form.password1.id_for_label }}">Password</label>
+                        {{ form.password1 }}
+                        {{ form.password1.errors }}
+                        <div class="pw-meter">
+                            <div class="pw-meter-track"><div class="pw-meter-fill" id="pwMeterFill"></div></div>
+                            <div class="pw-meter-label" id="pwMeterLabel">Enter a password</div>
+                        </div>
+                        <ul class="pw-checklist" id="pwChecklist">
+                            <li data-rule="length"><i class="fas fa-circle"></i> 8+ characters</li>
+                            <li data-rule="upper"><i class="fas fa-circle"></i> Uppercase letter</li>
+                            <li data-rule="lower"><i class="fas fa-circle"></i> Lowercase letter</li>
+                            <li data-rule="number"><i class="fas fa-circle"></i> A number</li>
+                            <li data-rule="special"><i class="fas fa-circle"></i> Special character</li>
+                        </ul>
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ form.password2.id_for_label }}">Confirm password</label>
+                        {{ form.password2 }}
+                        {{ form.password2.errors }}
+                        <div class="pw-match" id="pwMatch">
+                            <i class="fas fa-circle-notch"></i><span id="pwMatchText"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROFILE -->
+            <div class="form-section">
+                <div class="section-title"><i class="fas fa-id-card"></i> Profile</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="{{ pform.contact.id_for_label }}">Contact number</label>
+                        {{ pform.contact }}
+                        {{ pform.contact.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ pform.address.id_for_label }}">Address</label>
+                        {{ pform.address }}
+                        {{ pform.address.errors }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- BUSINESS -->
+            <div class="form-section">
+                <div class="section-title"><i class="fas fa-building"></i> Business</div>
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="{{ businessform.name.id_for_label }}">Business name</label>
+                        {{ businessform.name }}
+                        {{ businessform.name.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ businessform.business_type.id_for_label }}">Business type</label>
+                        {{ businessform.business_type }}
+                        {{ businessform.business_type.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ businessform.logo.id_for_label }}">Business logo (optional)</label>
+                        {{ businessform.logo }}
+                        {{ businessform.logo.errors }}
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="{{ businessform.description.id_for_label }}">Business description</label>
+                        {{ businessform.description }}
+                        {{ businessform.description.errors }}
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="auth-btn">
+                <i class="fas fa-rocket"></i>
+                Create Business Account
+            </button>
+
+            <div class="auth-footer">
+                Already have an account? <a href="{% url 'user-login' %}">Sign in</a>
+            </div>
+        </form>
+
+    </div>
+
+</div>
+
+<script>
+(function () {
+    const pw1 = document.getElementById('id_password1');
+    const pw2 = document.getElementById('id_password2');
+
+    if (pw1) {
+        const fill = document.getElementById('pwMeterFill');
+        const label = document.getElementById('pwMeterLabel');
+        const checklist = document.getElementById('pwChecklist');
+        const matchBox = document.getElementById('pwMatch');
+        const matchText = document.getElementById('pwMatchText');
+
+        const rules = {
+            length: v => v.length >= 8,
+            upper: v => /[A-Z]/.test(v),
+            lower: v => /[a-z]/.test(v),
+            number: v => /[0-9]/.test(v),
+            special: v => /[^A-Za-z0-9]/.test(v)
+        };
+
+        const levels = [
+            { color: '#ef4444', text: 'Weak' },
+            { color: '#f59e0b', text: 'Fair' },
+            { color: '#eab308', text: 'Good' },
+            { color: '#22c55e', text: 'Strong' },
+            { color: '#10b981', text: 'Very Strong' }
+        ];
+
+        function evaluate(v) {
+            let passed = 0;
+            Object.keys(rules).forEach(key => {
+                const ok = rules[key](v);
+                const li = checklist.querySelector('[data-rule="' + key + '"]');
+                if (li) {
+                    li.classList.toggle('met', ok);
+                    li.querySelector('i').className = ok ? 'fas fa-check-circle' : 'fas fa-circle';
+                }
+                if (ok) passed++;
+            });
+            return passed;
+        }
+
+        function updateMeter(v) {
+            if (!v) {
+                fill.style.width = '0%';
+                fill.style.background = 'transparent';
+                label.textContent = 'Enter a password';
+                label.style.color = '';
+                evaluate('');
+                return;
+            }
+            const passed = evaluate(v);
+            const level = levels[Math.max(passed - 1, 0)];
+            fill.style.width = (passed / 5) * 100 + '%';
+            fill.style.background = level.color;
+            label.textContent = level.text;
+            label.style.color = level.color;
+        }
+
+        function updateMatch() {
+            if (!pw2 || !pw2.value) { matchBox.style.display = 'none'; return; }
+            matchBox.style.display = 'flex';
+            const isMatch = pw1.value === pw2.value;
+            matchBox.classList.toggle('match', isMatch);
+            matchBox.classList.toggle('no-match', !isMatch);
+            matchText.textContent = isMatch ? 'Passwords match' : 'Passwords do not match';
+            matchBox.querySelector('i').className = isMatch ? 'fas fa-check-circle' : 'fas fa-times-circle';
+        }
+
+        pw1.addEventListener('input', () => { updateMeter(pw1.value); updateMatch(); });
+        if (pw2) pw2.addEventListener('input', updateMatch);
+    }
+
+    // Progress
+    const form = document.getElementById('registerForm');
+    const progressFill = document.getElementById('progressFill');
+    const progressPct = document.getElementById('progressPct');
+
+    if (form && progressFill) {
+        let tracked = [...form.querySelectorAll('input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]), select, textarea')];
+        if (tracked.length === 0) tracked = [...form.querySelectorAll('input:not([type="hidden"])')];
+
+        function updateProgress() {
+            if (!tracked.length) return;
+            const filled = tracked.filter(el => el.value && el.value.trim().length > 0).length;
+            const pct = Math.round((filled / tracked.length) * 100);
+            progressFill.style.width = pct + '%';
+            progressPct.textContent = pct + '%';
+        }
+        form.addEventListener('input', updateProgress);
+        form.addEventListener('change', updateProgress);
+        updateProgress();
+    }
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+{% load static %}
+{% load crispy_forms_tags %}
+<html lang="en">
+
+<head>
+{% include 'base/header.html' %}
+    <title>{% block title %}Business Assistant{% endblock %}</title>
+    {% block custom_css %}{% endblock %}
+</head>
+
+<body>
+
+<div class="wrapper">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    {% include 'base/navbar.html' %}
+    {% include 'base/users_sidebar/admin_sidebar.html' %}
+
+    {% block main_content %}{% endblock %}
+
+    {% include 'base/footer.html' %}
+</div>
+
+{% include 'partials/_alerts.html' %}
+
+{% include 'base/js.html' %}
+
+{% block custom_js %}{% endblock %}
+
+</body>
+</html>
