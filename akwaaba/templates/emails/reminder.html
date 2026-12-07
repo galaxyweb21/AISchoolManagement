@@ -1,0 +1,12 @@
+{% extends "emails/base.html" %}{% load ui %}
+{% block title %}{% if stage == 'soon' %}<span>Check-out reminder</span>{% else %}<span>Late check-out notice</span>{% endif %}{% endblock %}
+{% block content %}
+<p><span>Dear</span> {{ guest.first_name }},</p>
+{% if stage == 'soon' %}<p>This is a friendly reminder that your check-out time is approaching.</p>
+{% else %}<p>Your check-out time has passed. A late check-out fee may apply.</p>{% endif %}
+<table class="kv" width="100%" cellspacing="0">
+<tr><td>Room</td><td>{{ res.room|default:"—" }}</td></tr><tr><td>Check-out</td><td>{{ deadline|date:"D d M Y, H:i" }}</td></tr>
+{% if fee.amount %}<tr><td>Late check-out fee</td><td>GH₵ {{ fee.amount|money }}</td></tr>{% endif %}
+<tr><td>Balance due</td><td>GH₵ {{ balance|money }}</td></tr></table>
+<p><span>Please settle your bill at the front desk before check-out.</span></p>
+{% endblock %}

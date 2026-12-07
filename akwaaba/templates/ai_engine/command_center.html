@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% block title %}AI Command Center{% endblock %}
+{% block content %}
+<div class="page-head reveal"><div><h1><i class="bi bi-cpu text-primary"></i> AI Command Center</h1><div class="text-muted">Models run across revenue, operations, guests, events and risk.</div></div>
+  {% if can_run %}<button class="btn btn-primary" data-post="{% url 'ai_engine:run' %}"><i class="bi bi-lightning-charge"></i> Run full AI analysis</button>{% endif %}</div>
+<div class="card ai-hero mb-4 reveal"><div class="p-4 position-relative" style="z-index:1"><div class="d-flex align-items-center gap-2 mb-2"><i class="bi bi-stars fs-4"></i><h5 class="mb-0">Executive briefing</h5>
+  <span class="badge bg-light text-dark ms-2">{% if llm %}Groq LLM{% else %}Built-in AI{% endif %}</span></div><p class="mb-0 fs-6" style="white-space:pre-line">{{ briefing }}</p></div></div>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="kpi reveal"><div class="kpi-icon bg-danger-subtle text-danger"><i class="bi bi-exclamation-octagon"></i></div><div><div class="kpi-label">Critical</div><div class="kpi-value" data-count="{{ sev.critical }}">{{ sev.critical }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi reveal" style="--i:1"><div class="kpi-icon bg-warning-subtle text-warning"><i class="bi bi-exclamation-triangle"></i></div><div><div class="kpi-label">Warnings</div><div class="kpi-value" data-count="{{ sev.warning }}">{{ sev.warning }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi reveal" style="--i:2"><div class="kpi-icon bg-success-subtle text-success"><i class="bi bi-rocket-takeoff"></i></div><div><div class="kpi-label">Opportunities</div><div class="kpi-value" data-count="{{ sev.success }}">{{ sev.success }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi reveal" style="--i:3"><div class="kpi-icon bg-info-subtle text-info"><i class="bi bi-info-circle"></i></div><div><div class="kpi-label">Info</div><div class="kpi-value" data-count="{{ sev.info }}">{{ sev.info }}</div></div></div></div>
+</div>
+<div class="row g-3 mb-4">  {% if perm.ai_revenue >= 1 %}<div class="col-md-6 col-xl-3"><a class="text-reset text-decoration-none" href="{% url 'ai_engine:revenue' %}"><div class="kpi"><div class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-graph-up-arrow"></i></div><div><div class="fw-semibold">Revenue Intelligence</div><small class="text-muted">Forecast · dynamic pricing · no-show risk · guest CLV</small></div></div></a></div>{% endif %}
+  {% if perm.ai_ops >= 1 %}<div class="col-md-6 col-xl-3"><a class="text-reset text-decoration-none" href="{% url 'ai_engine:operations' %}"><div class="kpi"><div class="kpi-icon bg-info-subtle text-info"><i class="bi bi-diagram-2"></i></div><div><div class="fw-semibold">Operations AI</div><small class="text-muted">Housekeeping dispatch · stock · menu engineering</small></div></div></a></div>{% endif %}
+  {% if perm.ai_guest >= 1 %}<div class="col-md-6 col-xl-3"><a class="text-reset text-decoration-none" href="{% url 'ai_engine:sentiment' %}"><div class="kpi"><div class="kpi-icon bg-success-subtle text-success"><i class="bi bi-emoji-smile"></i></div><div><div class="fw-semibold">Guest Sentiment</div><small class="text-muted">Review NLP · topics · reply drafts</small></div></div></a></div>{% endif %}
+  {% if perm.ai_events >= 1 %}<div class="col-md-6 col-xl-3"><a class="text-reset text-decoration-none" href="{% url 'ai_engine:event_planner' %}"><div class="kpi"><div class="kpi-icon bg-warning-subtle text-warning"><i class="bi bi-magic"></i></div><div><div class="fw-semibold">Event Planner AI</div><small class="text-muted">Attendance · budget · staffing · risk</small></div></div></a></div>{% endif %}
+</div>
+<div class="card reveal"><div class="card-header"><h6 class="mb-0">Insights feed</h6></div>
+  {% for i in insights %}<div class="insight" style="--i:{{ forloop.counter0 }}"><div class="dot bg-{% if i.severity == 'critical' %}danger{% elif i.severity == 'warning' %}warning{% elif i.severity == 'success' %}success{% else %}info{% endif %}-subtle"><i class="bi bi-lightbulb"></i></div>
+    <div class="flex-grow-1"><div class="fw-semibold">{{ i.title }} <span class="badge badge-soft bg-secondary-subtle text-secondary-emphasis ms-1">{{ i.get_category_display }}</span></div><div class="text-muted">{{ i.detail }}</div></div>
+    {% if i.link %}<a href="{{ i.link }}" class="btn btn-sm btn-soft">Open</a>{% endif %}</div>
+  {% empty %}<div class="empty-state"><i class="bi bi-cpu fs-1 d-block mb-2"></i>No insights yet – {% if can_run %}press <b>Run full AI analysis</b>.{% else %}ask a manager to run the analysis.{% endif %}</div>{% endfor %}</div>
+{% endblock %}

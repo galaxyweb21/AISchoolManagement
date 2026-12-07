@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% load ui %}{% block title %}{{ o.code }}{% endblock %}
+{% block content %}
+<div class="page-head reveal"><div><a href="{% url 'restaurant:orders_list' %}" class="text-muted small"><i class="bi bi-arrow-left"></i> Orders</a>
+  <h1>{{ o.code }} <span class="badge badge-soft bg-primary-subtle text-primary-emphasis fs-6 align-middle">{{ o.get_status_display }}</span></h1>
+  <div class="text-muted">{{ o.get_order_type_display }} · {{ o.table|default:o.room|default:"—" }} · {{ o.guest|default:"Walk-in" }} · {{ o.created_at|date:"d M, H:i" }}</div></div>
+  <div class="d-flex gap-2">{% if perm.restaurant >= 2 %}{% if o.status == 'open' or o.status == 'preparing' %}<button class="btn btn-outline-primary" data-post="{% url 'restaurant:advance' o.pk %}"><i class="bi bi-arrow-right-circle"></i> Advance</button>{% endif %}
+    {% if o.status == 'served' or o.status == 'open' or o.status == 'preparing' %}<button class="btn btn-primary" data-post="{% url 'restaurant:bill_order' o.pk %}"><i class="bi bi-receipt"></i> Bill to invoice / room</button>{% endif %}{% endif %}</div></div>
+{% include 'crud/_inline.html' with blk=lines title='Order lines' %}
+<div class="text-end fs-4 fw-bold mt-3">Total: GH₵{{ o.total|money }}</div>
+{% endblock %}

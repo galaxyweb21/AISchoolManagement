@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% load ui %}{% block title %}{{ inv.number }}{% endblock %}
+{% block content %}
+<div class="page-head reveal"><div><a href="{% url 'billing:invoices_list' %}" class="text-muted small"><i class="bi bi-arrow-left"></i> Invoices</a>
+  <h1>{{ inv.number }} <span class="badge badge-soft bg-primary-subtle text-primary-emphasis fs-6 align-middle">{{ inv.get_status_display }}</span></h1>
+  <div class="text-muted">{{ inv.customer_name }}{% if inv.customer_email %} · {{ inv.customer_email }}{% endif %} · Due {{ inv.due_date|date:"d M Y" }}</div></div>
+  <div class="d-flex gap-2 flex-wrap">
+    {% if perm.billing >= 2 %}<button class="btn btn-soft" data-modal-url="{% url 'billing:invoices_edit' inv.pk %}"><i class="bi bi-pencil"></i> Edit</button>{% endif %}
+    <a class="btn btn-outline-secondary" target="_blank" href="{% url 'billing:invoice_pdf' inv.pk %}"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+    {% if inv.balance > 0 and perm.billing >= 2 %}
+<!--      <button class="btn btn-success" data-modal-url="{% url 'billing:payments_create' %}?invoice={{ inv.pk }}"><i class="bi bi-cash-coin"></i> <span>Record payment</span></button>-->
+      <button class="btn btn-primary" data-post="{% url 'billing:pay_online' inv.pk %}"><i class="bi bi-credit-card"></i> <span>Pay online</span>{% if demo %} (demo){% endif %}</button>
+      <button class="btn btn-outline-secondary" data-post="{% url 'billing:email_invoice' inv.pk %}"><i class="bi bi-envelope"></i> <span>Email invoice</span></button>
+    {% endif %}
+  </div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">{% include 'crud/_inline.html' with blk=items title='Line items' %}</div>
+  <div class="col-lg-4"><div class="card h-100 reveal"><div class="card-header"><h6 class="mb-0">Summary</h6></div><div class="p-3">
+    <div class="d-flex justify-content-between mb-2"><span class="text-muted">Subtotal</span><span>GH₵{{ inv.subtotal|money }}</span></div>
+    <div class="d-flex justify-content-between mb-2"><span class="text-muted">Discount</span><span>−GH₵{{ inv.discount_amount|money }}</span></div>
+    <div class="d-flex justify-content-between mb-2"><span class="text-muted">Tax ({{ inv.tax_rate }}%)</span><span>GH₵{{ inv.tax_amount|money }}</span></div><hr>
+    <div class="d-flex justify-content-between fs-5 fw-bold"><span>Total</span><span>GH₵{{ inv.total|money }}</span></div>
+    <div class="d-flex justify-content-between text-success mt-2"><span>Paid</span><span>GH₵{{ inv.amount_paid|money }}</span></div>
+    <div class="d-flex justify-content-between fw-bold {% if inv.balance > 0 %}text-danger{% endif %}"><span>Balance due</span><span>GH₵{{ inv.balance|money }}</span></div></div></div></div>
+</div>
+{% include 'crud/_inline.html' with blk=payments title='Payments' %}
+{% endblock %}

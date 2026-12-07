@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% load ui %}{% block title %}{{ ev.name }}{% endblock %}
+{% block content %}
+<div class="page-head reveal"><div><a href="{% url 'event:events_list' %}" class="text-muted small"><i class="bi bi-arrow-left"></i> Events</a>
+  <h1>{{ ev.name }} <span class="badge badge-soft bg-primary-subtle text-primary-emphasis fs-6 align-middle">{{ ev.get_status_display }}</span></h1>
+  <div class="text-muted">{{ ev.get_event_type_display }} · {{ ev.start|date:"D d M Y, H:i" }} → {{ ev.end|date:"D d M, H:i" }} · {{ ev.venue|default:"No venue" }} · Client: {{ ev.client_name }}</div></div>
+  <div class="d-flex gap-2 flex-wrap">{% if perm.events >= 2 %}<button class="btn btn-soft" data-modal-url="{% url 'event:events_edit' ev.pk %}"><i class="bi bi-pencil"></i> Edit</button>
+    <button class="btn btn-outline-primary" data-post="{% url 'event:generate_checklist' ev.pk %}"><i class="bi bi-magic"></i> AI checklist</button>
+    <button class="btn btn-primary" data-post="{% url 'event:event_invoice' ev.pk %}"><i class="bi bi-receipt"></i> Create invoice</button>{% endif %}</div></div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="kpi reveal"><div class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-people"></i></div><div><div class="kpi-label">AI attendance forecast</div><div class="kpi-value">{{ plan.forecast_attendance }}<small class="fs-6 text-muted"> / {{ ev.expected_guests }}</small></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi reveal" style="--i:1"><div class="kpi-icon bg-success-subtle text-success"><i class="bi bi-cash-coin"></i></div><div><div class="kpi-label">Est. cost vs budget</div><div class="kpi-value fs-5">GH₵{{ plan.est_budget|floatformat:0 }}<small class="text-muted fs-6"> / {{ ev.budget|floatformat:0 }}</small></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi reveal" style="--i:2"><div class="kpi-icon bg-info-subtle text-info"><i class="bi bi-person-badge"></i></div><div><div class="kpi-label">Staff required</div><div class="kpi-value">{{ plan.staff_needed }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi reveal" style="--i:3"><div class="kpi-icon bg-{% if plan.risk >= 55 %}danger{% elif plan.risk >= 25 %}warning{% else %}success{% endif %}-subtle text-body"><i class="bi bi-shield-exclamation"></i></div><div class="w-100"><div class="kpi-label">Risk · {{ plan.risk_label }}</div><div class="kpi-value">{{ plan.risk }}/100</div><div class="gauge mt-1"><span class="bg-{% if plan.risk >= 55 %}danger{% elif plan.risk >= 25 %}warning{% else %}success{% endif %}" style="width:{{ plan.risk }}%"></span></div></div></div></div>
+</div>
+<div class="card mb-3 reveal"><div class="card-header"><h6 class="mb-0"><i class="bi bi-stars text-primary"></i> AI assessment</h6></div><ul class="list-group list-group-flush">{% for f in plan.flags %}<li class="list-group-item bg-transparent"><i class="bi bi-dot"></i> {{ f }}</li>{% endfor %}</ul></div>
+<div class="row g-3 mb-3"><div class="col-lg-7">{% include 'crud/_inline.html' with blk=tasks title='Run-of-show tasks' %}</div><div class="col-lg-5">{% include 'crud/_inline.html' with blk=vendors title='Vendors' %}</div></div>
+{% include 'crud/_inline.html' with blk=attendees title='Guest list / RSVPs' %}
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}{% load static ui %}{% block title %}New event{% endblock %}
+{% block content %}
+<div class="page-head reveal"><div><a href="{% url 'event:events_list' %}" class="text-muted small"><i class="bi bi-arrow-left"></i> <span>Events</span></a>
+  <h1><i class="bi bi-calendar-plus text-primary"></i> <span>New event</span></h1><div class="text-muted"><span>Client & event</span> → <span>Date & venue</span> → <span>Budget & payment</span> → <span>Review</span></div></div></div>
+<div id="wz" class="wz" data-venues="{% url 'event:api_venues' %}" data-quote="{% url 'event:api_quote' %}" data-submit="{% url 'event:api_submit' %}">
+  <ol class="wz-steps reveal"><li data-step="1" class="active"><span>1</span><b>Client & event</b></li><li data-step="2"><span>2</span><b>Date & venue</b></li><li data-step="3"><span>3</span><b>Budget & payment</b></li><li data-step="4"><span>4</span><b>Review</b></li></ol>
+  <div class="row g-3"><div class="col-lg-8">
+    <section class="card wz-step p-4" data-step="1"><h5 class="mb-3"><i class="bi bi-person-badge text-primary"></i> <span>Client & event</span></h5><div class="row g-3">
+      <div class="col-md-6"><div class="form-floating"><input id="c_name" class="form-control" placeholder=" "><label for="c_name"><span>Client</span> *</label></div></div>
+      <div class="col-md-6"><div class="form-floating"><input id="c_email" type="email" class="form-control" placeholder=" "><label for="c_email"><span>Email</span></label></div><div class="form-text"><span>Booking, check-in, check-out and invoices are emailed here.</span></div></div>
+      <div class="col-md-6"><div class="form-floating"><input id="c_phone" class="form-control" placeholder=" "><label for="c_phone"><span>Phone</span></label></div></div>
+      <div class="col-md-6"><div class="form-floating"><input id="e_name" class="form-control" placeholder=" "><label for="e_name"><span>Event</span> *</label></div></div>
+      <div class="col-12"><div class="field-label"><span>Type</span></div><div class="pill-group">{% for v, l in types %}<input type="radio" class="btn-check" name="etype" id="et_{{ v }}" value="{{ v }}" {% if forloop.first %}checked{% endif %}><label class="btn btn-pill btn-sm" for="et_{{ v }}">{{ l }}</label>{% endfor %}</div></div></div></section>
+    <section class="card wz-step p-4" data-step="2" hidden><h5 class="mb-3"><i class="bi bi-building-up text-primary"></i> <span>Date & venue</span></h5><div class="row g-3 mb-3">
+      <div class="col-md-5"><div class="form-floating"><input id="e_start" type="datetime-local" min="{{ min }}" value="{{ start }}" class="form-control" placeholder=" "><label for="e_start"><span>Start</span></label></div></div>
+      <div class="col-md-5"><div class="form-floating"><input id="e_end" type="datetime-local" min="{{ min }}" value="{{ end }}" class="form-control" placeholder=" "><label for="e_end"><span>End</span></label></div></div>
+      <div class="col-md-2"><div class="form-floating"><input id="e_guests" type="number" min="1" value="50" class="form-control" placeholder=" "><label for="e_guests"><span>Expected guests</span></label></div></div></div>
+      <div class="d-flex justify-content-between align-items-center mb-2"><div class="field-label mb-0"><span>Available venues</span></div><small class="text-muted" id="daysInfo"></small></div>
+      <div id="vMsg" class="alert alert-info py-2 d-none"></div><div id="venues" class="type-grid"></div></section>
+    <section class="card wz-step p-4" data-step="3" hidden><h5 class="mb-3"><i class="bi bi-cash-coin text-primary"></i> <span>Budget & payment</span></h5><div class="row g-3">
+      <div class="col-md-6"><div class="input-group"><span class="input-group-text fw-semibold">GH₵</span><div class="form-floating"><input id="p_budget" type="number" min="0" step="0.01" value="0" class="form-control" placeholder=" "><label for="p_budget"><span>Budget</span></label></div></div><div class="form-text" id="budgetHint"></div></div>
+      <div class="col-md-6"><div class="field-label"><span>Status</span></div><div class="pill-group"><input type="radio" class="btn-check" name="estatus" id="es_p" value="proposal" checked><label class="btn btn-pill btn-sm" for="es_p"><span>Proposal</span></label><input type="radio" class="btn-check" name="estatus" id="es_c" value="confirmed"><label class="btn btn-pill btn-sm" for="es_c"><span>Confirmed</span></label></div></div>
+      <div class="col-md-6"><div class="input-group"><div class="form-floating"><input id="p_code" class="form-control" placeholder=" " autocomplete="off"><label for="p_code"><span>Discount code</span></label></div><button type="button" class="btn btn-outline-primary" id="applyCode"><span>Apply</span></button></div><div class="form-text" id="discMsg"></div></div>
+      <div class="col-12"><div class="form-floating"><textarea id="p_notes" class="form-control" placeholder=" " style="min-height:80px"></textarea><label for="p_notes"><span>Notes</span></label></div></div>
+      <div class="col-12"><div class="section-title"><span>Deposit</span></div></div>
+      <div class="col-md-4"><div class="input-group"><span class="input-group-text fw-semibold">GH₵</span><div class="form-floating"><input id="p_dep" type="number" min="0" step="0.01" value="0" class="form-control" placeholder=" "><label for="p_dep"><span>Deposit amount</span></label></div></div></div>
+      <div class="col-md-8"><div class="form-floating"><select id="p_method" class="form-select">{% for v, l in methods %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select><label for="p_method"><span>Payment method</span></label></div></div>
+      <div class="col-md-6 d-none" id="phoneBox"><div class="form-floating"><input id="p_phone" class="form-control" placeholder=" "><label for="p_phone"><span>Mobile money number</span> *</label></div></div>
+      <div class="col-md-6 d-none" id="refBox"><div class="form-floating"><input id="p_ref" class="form-control" placeholder=" "><label for="p_ref"><span>Transaction ID / reference</span></label></div></div>
+      <div class="col-12 form-text" id="onlineNote" hidden><i class="bi bi-shield-lock"></i> <span>You will be taken to the secure online payment page after confirming.</span></div>
+      <div class="col-md-6"><label class="switch-card form-switch" for="p_check"><input class="form-check-input" type="checkbox" role="switch" id="p_check" checked><span><b><span>Generate the AI run-of-show checklist</span></b></span></label></div>
+      <div class="col-md-6"><label class="switch-card form-switch" for="p_mail"><input class="form-check-input" type="checkbox" role="switch" id="p_mail" checked><span><b><span>Email the booking confirmation and invoice to the client</span></b></span></label></div></div></section>
+    <section class="card wz-step p-4" data-step="4" hidden><h5 class="mb-3"><i class="bi bi-clipboard-check text-primary"></i> <span>Review</span></h5><div id="review" class="review-grid"></div></section>
+    <div class="wz-nav d-flex justify-content-between align-items-center"><button type="button" class="btn btn-soft" id="btnBack" hidden><i class="bi bi-arrow-left"></i> <span>Back</span></button><span></span>
+      <button type="button" class="btn btn-primary px-4" id="btnNext"><span>Next</span> <i class="bi bi-arrow-right"></i></button>
+      <button type="button" class="btn btn-success px-4" id="btnConfirm" hidden><i class="bi bi-check2-circle"></i> <span>Confirm booking</span></button></div>
+  </div><aside class="col-lg-4"><div class="card wz-summary p-3"><h6 class="mb-3"><i class="bi bi-receipt text-primary"></i> <span>Booking summary</span></h6><div id="summary" class="small"></div></div></aside></div></div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/wizard.js' %}"></script><script src="{% static 'js/event_booking.js' %}"></script>{% endblock %}

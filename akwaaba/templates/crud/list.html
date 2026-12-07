@@ -1,0 +1,24 @@
+{% extends 'base.html' %}{% block title %}{{ cfg.plural }}{% endblock %}
+{% block content %}
+<div class="page-head reveal">
+  <div><h1><i class="bi {{ cfg.icon }} text-primary"></i> {{ cfg.plural }}</h1><div class="text-muted">{{ cfg.subtitle|default:"Search, filter and manage records in real time." }}</div></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" id="export-link" href="{{ export_url }}"><i class="bi bi-download"></i> Export CSV</a>
+    {% if create_url %}{% if create_is_page %}<a class="btn btn-primary" href="{{ create_url }}"><i class="bi bi-plus-lg"></i> <span>New</span> <span>{{ cfg.title }}</span></a>{% else %}<button class="btn btn-primary" data-modal-url="{{ create_url }}"><i class="bi bi-plus-lg"></i> <span>New</span> <span>{{ cfg.title }}</span></button>{% endif %}{% endif %}
+  </div>
+</div>
+<div class="row g-3 mb-4">{% for k in kpis %}
+  <div class="col-6 col-md-4 col-xl"><div class="kpi reveal" style="--i:{{ forloop.counter0 }}">
+    <div class="kpi-icon bg-{{ k.color }}-subtle text-{{ k.color }}"><i class="bi {{ k.icon }}"></i></div>
+    <div><div class="kpi-label">{{ k.label }}</div><div class="kpi-value">{{ k.prefix }}<span data-count="{{ k.value }}">{{ k.value }}</span>{{ k.suffix }}</div></div></div></div>{% endfor %}</div>
+<div class="card reveal" style="--i:3">
+  {% if cfg.search or filters %}
+  <form id="filterForm" class="card-header row g-2 align-items-center" autocomplete="off">
+    {% if cfg.search %}<div class="col-12 col-md-4"><div class="input-group"><span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span><input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search…"></div></div>{% endif %}
+    {% for f in filters %}<div class="col-6 col-md-2"><select name="{{ f.name }}" class="form-select"><option value="">All {{ f.label }}</option>
+      {% for v, l in f.options %}<option value="{{ v }}" {% if f.selected == v|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>{% endfor %}
+    <div class="col-auto"><button type="button" class="btn btn-soft" id="filterReset"><i class="bi bi-arrow-counterclockwise"></i> Reset</button></div>
+  </form>{% endif %}
+  <div id="table-wrap">{% include 'crud/_table.html' %}</div>
+</div>
+{% endblock %}

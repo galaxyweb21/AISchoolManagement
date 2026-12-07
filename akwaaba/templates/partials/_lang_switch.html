@@ -1,0 +1,14 @@
+<div class="dropdown lang-switch {% if drop %}{{ drop }}{% endif %}">
+  {% if fab %}<button type="button" class="lang-fab-btn" data-bs-toggle="dropdown" aria-expanded="false" title="Language" aria-label="Language"><i class="bi bi-translate"></i><span class="lang-fab-code">{{ LANG.code }}</span></button>
+  {% else %}<button type="button" class="btn lang-btn {% if dark %}lang-btn-dark{% else %}lang-btn-light{% endif %} d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false" title="Language">
+    <i class="bi bi-translate"></i><span class="d-none d-sm-inline">{{ LANG.local }}</span><span class="d-sm-none text-uppercase fw-semibold">{{ LANG.code }}</span><i class="bi bi-chevron-down small opacity-75"></i>
+  </button>{% endif %}
+  <div class="dropdown-menu dropdown-menu-end shadow border-0 p-2 lang-menu">
+    <form method="post" action="{% url 'core:set_language' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <div class="px-2 pb-1 small text-muted text-uppercase fw-semibold"><i class="bi bi-globe2"></i> Language</div>
+      {% for l in LANGS %}<button type="submit" name="lang" value="{{ l.code }}" class="dropdown-item rounded d-flex justify-content-between align-items-center gap-3 {% if l.code == LANG.code %}active{% endif %}">
+        <span><b>{{ l.local }}</b>{% if l.name != l.local %} <small class="opacity-75">· {{ l.name }}</small>{% endif %}</span>
+        {% if l.status != 'stable' %}<span class="badge text-bg-warning">{{ l.status }}</span>{% elif l.code == LANG.code %}<i class="bi bi-check2"></i>{% endif %}</button>{% endfor %}
+    </form>
+  </div>
+</div>

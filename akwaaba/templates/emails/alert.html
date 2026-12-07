@@ -1,0 +1,3 @@
+{% extends "emails/base.html" %}
+{% block title %}{{ subject }}{% endblock %}
+{% block content %}<p>{{ body }}</p>{% if link %}<p><a class="btn" href="{{ link }}"><span>Open</span></a></p>{% endif %}{% endblock %}

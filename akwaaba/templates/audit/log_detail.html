@@ -1,0 +1,55 @@
+{% extends 'base.html' %}{% load ui %}{% block title %}Audit Entry #{{ log.pk }}{% endblock %}
+{% block content %}
+<div class="page-head reveal">
+  <div>
+    <a href="{% url 'audit:log_list' %}" class="text-muted small"><i class="bi bi-arrow-left"></i> Audit Trail</a>
+    <h1><i class="bi bi-shield-check text-primary"></i> {{ log.get_action_display }} · {{ log.model }}</h1>
+    <div class="text-muted">{{ log.object_repr }} · {{ log.created_at|date:"d M Y, H:i:s" }}</div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card reveal">
+      <div class="card-header"><h6 class="mb-0">Who & When</h6></div>
+      <div class="p-3">
+        <div class="d-flex justify-content-between mb-2"><span class="text-muted">User</span><span class="fw-semibold">{{ log.user.display_name|default:"System" }}</span></div>
+        <div class="d-flex justify-content-between mb-2"><span class="text-muted">Action</span><span class="badge bg-{% if log.action == 'create' %}success{% elif log.action == 'delete' %}danger{% elif log.action == 'update' %}warning{% else %}info{% endif %}">{{ log.get_action_display }}</span></div>
+        <div class="d-flex justify-content-between mb-2"><span class="text-muted">Model</span><span class="fw-semibold">{{ log.model }}</span></div>
+        <div class="d-flex justify-content-between mb-2"><span class="text-muted">Object</span><span class="fw-semibold text-end">{{ log.object_repr }}</span></div>
+        <div class="d-flex justify-content-between mb-2"><span class="text-muted">IP</span><span class="fw-semibold">{{ log.ip|default:"—" }}</span></div>
+        <div class="d-flex justify-content-between"><span class="text-muted">Date</span><span class="fw-semibold">{{ log.created_at|date:"d M Y, H:i:s" }}</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card reveal">
+      <div class="card-header"><h6 class="mb-0">Changes</h6></div>
+      <div class="p-3">
+        {% with diff=log.changes %}
+          {% if diff %}
+            <table class="table table-sm align-middle">
+              <thead><tr><th>Field</th><th>Old Value</th><th>New Value</th></tr></thead>
+              <tbody>
+                {% for field, vals in diff.items %}
+                  {% if field == "deleted" %}
+                    <tr><td colspan="3" class="text-danger fw-semibold"><i class="bi bi-trash3"></i> Record permanently deleted</td></tr>
+                  {% else %}
+                    <tr>
+                      <td class="fw-semibold">{{ field }}</td>
+                      <td class="text-danger"><code>{{ vals.old|default:"—"|truncatechars:120 }}</code></td>
+                      <td class="text-success"><code>{{ vals.new|default:"—"|truncatechars:120 }}</code></td>
+                    </tr>
+                  {% endif %}
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}
+            <div class="text-muted text-center py-4"><i class="bi bi-info-circle mb-2 fs-4 d-block"></i>No field changes captured (record created or no fields modified).</div>
+          {% endif %}
+        {% endwith %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

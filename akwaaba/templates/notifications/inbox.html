@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-head reveal"><div><h1><i class="bi bi-bell text-primary"></i> Notifications</h1><div class="text-muted">Check-out reminders, balances and other alerts for your role.</div></div>
+  <div class="d-flex gap-2"><a class="btn {% if unread_only %}btn-soft{% else %}btn-primary{% endif %}" href="{% url 'notifications:inbox' %}">All</a>
+    <a class="btn {% if unread_only %}btn-primary{% else %}btn-soft{% endif %}" href="?unread=1">Unread</a>
+    <button class="btn btn-outline-secondary" data-post="{% url 'notifications:read' %}"><i class="bi bi-check2-all"></i> Mark all read</button></div></div>
+<div class="card reveal">{% for n in items %}<a class="insight text-reset text-decoration-none" href="{% url 'notifications:open' n.id %}" style="--i:{{ forloop.counter0 }}">
+  <div class="dot bg-{% if n.level == 'danger' %}danger{% elif n.level == 'warning' %}warning{% elif n.level == 'success' %}success{% else %}info{% endif %}-subtle"><i class="bi bi-bell{% if not n.read %}-fill{% endif %}"></i></div>
+  <div class="flex-grow-1"><div class="{% if not n.read %}fw-bold{% else %}fw-semibold{% endif %}">{{ n.title }}</div><div class="text-muted">{{ n.body }}</div></div><small class="text-muted text-nowrap">{{ n.when }}</small></a>
+  {% empty %}<div class="empty-state"><i class="bi bi-bell-slash fs-1 d-block mb-2"></i><span>Nothing here yet.</span></div>{% endfor %}
+  {% include 'crud/_pager.html' %}</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% block title %}{{ rep.title }}{% endblock %}
+{% block content %}
+<div class="page-head reveal"><div><a href="{% url 'reports:index' %}" class="text-muted small"><i class="bi bi-arrow-left"></i> Reports</a><h1><i class="bi {{ icon }} text-primary"></i> {{ rep.title }}</h1></div>
+  <form class="d-flex gap-2 align-items-center flex-wrap"><input type="date" name="start" value="{{ start|date:'Y-m-d' }}" class="form-control w-auto"><span>→</span><input type="date" name="end" value="{{ end|date:'Y-m-d' }}" class="form-control w-auto">
+    <button class="btn btn-primary">Apply</button><a class="btn btn-outline-secondary" href="?start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}&format=csv"><i class="bi bi-filetype-csv"></i></a>
+    <a class="btn btn-outline-secondary" target="_blank" href="?start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}&format=pdf"><i class="bi bi-file-earmark-pdf"></i> PDF</a></form></div>
+<div class="row g-3 mb-3">{% for l, v in rep.summary %}<div class="col-6 col-md-3"><div class="kpi reveal" style="--i:{{ forloop.counter0 }}"><div><div class="kpi-label">{{ l }}</div><div class="kpi-value">{{ v }}</div></div></div></div>{% endfor %}</div>
+<div class="card mb-3 reveal"><div class="p-3" style="height:320px"><canvas id="rc"></canvas></div></div>
+<div class="card reveal"><div class="table-responsive"><table class="table table-hover"><thead><tr>{% for c in rep.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+<tbody>{% for r in rep.rows %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="99" class="empty-state">No data for this period.</td></tr>{% endfor %}</tbody></table></div></div>
+{{ rep.chart|json_script:"chart-data" }}
+{% endblock %}
+{% block scripts %}<script>
+const C = JSON.parse(document.getElementById('chart-data').textContent), round = C.type === 'doughnut';
+mkChart('rc',{type:C.type,data:{labels:C.labels,datasets:[{label:C.label,data:C.data,borderColor:'#4f46e5',backgroundColor:round?PALETTE:(C.type==='line'?grad('rc'):'#6d5dfc'),fill:C.type==='line',tension:.35,borderRadius:8,borderWidth:round?0:2.5}]},
+ options:round?{cutout:'62%',plugins:{legend:{position:'right'}}}:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'rgba(148,163,184,.15)'}},x:{grid:{display:false}}}}});
+</script>{% endblock %}

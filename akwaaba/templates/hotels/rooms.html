@@ -1,0 +1,140 @@
+{% extends 'base.html' %}{% load ui %}
+{% block title %}Rooms{% endblock %}
+
+{% block content %}
+<div class="page-head reveal">
+  <div>
+    <h1><i class="bi bi-door-closed text-primary"></i> Rooms</h1>
+    <div class="text-muted">Manage your physical rooms and their live status.</div>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="button" class="btn btn-primary" data-modal-url="{% url 'hotels:room_create' %}">
+      <i class="bi bi-plus-lg"></i> New Room
+    </button>
+  </div>
+</div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+  {% for k in kpis %}
+  <div class="col-6 col-md-4 col-xl">
+    <div class="kpi reveal" style="--i:{{ forloop.counter0 }}">
+      <div class="kpi-icon bg-{{ k.color }}-subtle text-{{ k.color }}"><i class="bi {{ k.icon }}"></i></div>
+      <div>
+        <div class="kpi-label">{{ k.label }}</div>
+        <div class="kpi-value">{{ k.prefix }}<span data-count="{{ k.value }}">{{ k.value }}</span>{{ k.suffix }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card reveal">
+  <!-- Filters -->
+  <div class="card-header">
+    <form class="row g-2 align-items-center" method="get" autocomplete="off">
+      <div class="col-12 col-md-4">
+        <div class="input-group">
+          <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+          <input type="search" name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Search rooms...">
+        </div>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <select name="status" class="form-select">
+            <option value="">All Statuses</option>
+            <option value="available" {% if request.GET.status == 'available' %}selected{% endif %}>Available</option>
+            <option value="occupied" {% if request.GET.status == 'occupied' %}selected{% endif %}>Occupied</option>
+            <option value="dirty" {% if request.GET.status == 'dirty' %}selected{% endif %}>Dirty</option>
+            <option value="maintenance" {% if request.GET.status == 'maintenance' %}selected{% endif %}>Maintenance</option>
+        </select>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <select name="hotel" class="form-select">
+          <option value="">All Hotels</option>
+          {% for h in hotels %}
+          <option value="{{ h.pk }}" {% if request.GET.hotel == h.pk|stringformat:"s" %}selected{% endif %}>{{ h.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-auto">
+        <button type="submit" class="btn btn-soft">Filter</button>
+        {% if request.GET.q or request.GET.status or request.GET.hotel %}
+        <a href="{% url 'hotels:rooms_list' %}" class="btn btn-soft text-muted">Clear</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Table -->
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Number</th>
+          <th>Hotel</th>
+          <th>Room Type</th>
+          <th>Floor</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for room in page.object_list %}
+        <tr>
+          <td class="fw-semibold">{{ room.number }}</td>
+          <td>{{ room.hotel.name }}</td>
+          <td>{{ room.room_type.name }}</td>
+          <td>{{ room.floor }}</td>
+          <td>
+            <span class="badge badge-soft bg-{% if room.status == 'available' %}success{% elif room.status == 'occupied' %}primary{% elif room.status == 'dirty' %}warning{% elif room.status == 'maintenance' %}danger{% else %}secondary{% endif %}-subtle text-body">
+              {{ room.get_status_display }}
+            </span>
+          </td>
+          <td class="text-end">
+            <div class="d-flex justify-content-end gap-1">
+              <button type="button" class="btn btn-action icon-primary" data-modal-url="{% url 'hotels:room_edit' room.pk %}" title="Edit">
+                <i class="bi bi-pencil-square fs-5" style="color: var(--bs-primary) !important;"></i>
+              </button>
+              <button type="button"
+        class="btn btn-action icon-danger"
+        data-post="{% url 'hotels:rooms_delete' room.pk %}"
+        data-confirm="Delete room {{ room.number }}? This cannot be undone."
+        title="Delete">
+  <i class="bi bi-trash fs-5" style="color: var(--bs-danger) !important;"></i>
+</button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6" class="text-center py-5 text-muted">
+            <i class="bi bi-inbox fs-1 d-block mb-2"></i> No rooms found.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if page.has_other_pages %}
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 p-3 border-top">
+    <small class="text-muted">
+      Showing <b>{{ page.start_index }}</b> - <b>{{ page.end_index }}</b> of <b>{{ page.paginator.count }}</b> rooms
+    </small>
+    <div class="d-flex gap-1">
+      {% if page.has_previous %}
+      <a href="?{% if request.GET.q %}q={{ request.GET.q }}&{% endif %}{% if request.GET.status %}status={{ request.GET.status }}&{% endif %}{% if request.GET.hotel %}hotel={{ request.GET.hotel }}&{% endif %}page={{ page.previous_page_number }}" class="btn btn-sm btn-soft">Prev</a>
+      {% endif %}
+      <span class="btn btn-sm btn-primary">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}
+      <a href="?{% if request.GET.q %}q={{ request.GET.q }}&{% endif %}{% if request.GET.status %}status={{ request.GET.status }}&{% endif %}{% if request.GET.hotel %}hotel={{ request.GET.hotel }}&{% endif %}page={{ page.next_page_number }}" class="btn btn-sm btn-soft">Next</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

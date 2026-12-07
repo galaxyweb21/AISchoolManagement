@@ -1,0 +1,10 @@
+{% extends "emails/base.html" %}{% load ui %}
+{% block title %}<span>Invoice</span> {{ inv.number }}{% endblock %}
+{% block content %}
+<p><span>Dear</span> {{ inv.customer_name }},</p>
+<p>Please find your invoice attached.</p>
+<table class="kv" width="100%" cellspacing="0">
+{% for i in items %}<tr><td>{{ i.description }}</td><td>GH₵ {{ i.amount|money }}</td></tr>{% endfor %}
+<tr><td>Total</td><td>GH₵ {{ inv.total|money }}</td></tr><tr><td>Paid</td><td>GH₵ {{ inv.amount_paid|money }}</td></tr>
+<tr><td>Balance due</td><td>GH₵ {{ inv.balance|money }}</td></tr><tr><td>Due date</td><td>{{ inv.due_date|date:"d M Y" }}</td></tr></table>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% load ui %}{% with k=field|kind pre=field|prefix suf=field|suffix ic=field|icon %}
+{% if k == 'check' %}
+  <label class="switch-card form-switch" for="{{ field.id_for_label }}">{{ field }}<span><b>{{ field.label }}</b>{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</span></label>
+{% elif k == 'file' %}
+  <div class="field-label">{{ field.label }}</div>{{ field }}
+{% elif k == 'pills' %}
+  <div class="field-label">{{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</div>
+  <div class="pill-group">{% for r in field %}{{ r.tag }}<label class="btn btn-pill" for="{{ r.id_for_label }}">{{ r.choice_label }}</label>{% endfor %}</div>
+{% else %}
+  <div class="input-group fx {% if field.errors %}has-error{% endif %}">
+    {% if pre %}<span class="input-group-text fw-semibold">{{ pre }}</span>{% elif ic %}<span class="input-group-text"><i class="bi bi-{{ ic }}"></i></span>{% endif %}
+    <div class="form-floating">{{ field }}<label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label></div>
+    {% if suf %}<span class="input-group-text">{{ suf }}</span>{% endif %}
+    {% if k == 'password' %}<button type="button" class="btn btn-outline-secondary" data-toggle-pw tabindex="-1" title="Show / hide"><i class="bi bi-eye"></i></button>
+      {% if field.name == 'password' or field.name == 'password1' or field.name == 'new_password1' %}<button type="button" class="btn btn-outline-secondary" data-gen-pw tabindex="-1" title="Generate a strong password"><i class="bi bi-magic"></i></button>{% endif %}{% endif %}
+  </div>
+{% endif %}
+{% if field.help_text and k != 'check' %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+{% for e in field.errors %}<div class="invalid-feedback d-block"><i class="bi bi-exclamation-circle"></i> {{ e }}</div>{% endfor %}
+{% endwith %}

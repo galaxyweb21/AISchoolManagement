@@ -1,0 +1,16 @@
+{% load static ui %}
+
+<div class="modal-header form-head">
+  <div class="d-flex align-items-center gap-3">
+    <div class="form-head-icon"><i class="bi bi-calendar-plus"></i></div>
+    <div>
+      <h5 class="modal-title mb-0 text-white">New booking</h5>
+      <small class="text-white-50">Guest → Stay → Pricing & payment → Review</small>
+    </div>
+  </div>
+  <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+</div>
+
+<div class="modal-body p-0" style="max-height: calc(100vh - 200px); overflow-y: auto;">
+  {% include 'hospitality/_wizard_content.html' %}
+</div>

@@ -1,0 +1,14 @@
+/* Inter (latin) – self-hosted, SIL OFL 1.1 */
+@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url(inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-style:normal;font-weight:500;font-display:swap;src:url(inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-style:normal;font-weight:600;font-display:swap;src:url(inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-style:normal;font-weight:700;font-display:swap;src:url(inter-latin-700-normal.woff2) format("woff2")}
+/* latin-ext: covers Ewe/Twi/Ga letters such as ɛ ɔ ɖ ɣ ŋ ʋ ƒ */
+@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url(inter-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02AF,U+1E00-1EFF,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-weight:500;font-display:swap;src:url(inter-latin-ext-500-normal.woff2) format("woff2");unicode-range:U+0100-02AF,U+1E00-1EFF,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-weight:600;font-display:swap;src:url(inter-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02AF,U+1E00-1EFF,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-weight:700;font-display:swap;src:url(inter-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02AF,U+1E00-1EFF,U+2C60-2C7F,U+A720-A7FF}
+/* Noto Sans Arabic – self-hosted for RTL */
+@font-face{font-family:"Noto Sans Arabic";font-weight:400;font-display:swap;src:url(../noto-arabic/noto-sans-arabic-arabic-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Noto Sans Arabic";font-weight:600;font-display:swap;src:url(../noto-arabic/noto-sans-arabic-arabic-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Noto Sans Arabic";font-weight:700;font-display:swap;src:url(../noto-arabic/noto-sans-arabic-arabic-700-normal.woff2) format("woff2")}

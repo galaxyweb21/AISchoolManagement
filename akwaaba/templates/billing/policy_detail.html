@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% load ui %}{% block title %}Late Check-out Policy{% endblock %}
+{% block content %}
+<div class="page-head reveal"><div><a href="{% url 'billing:late_policy_list' %}" class="text-muted small"><i class="bi bi-arrow-left"></i> <span>Late Check-out Policy</span></a>
+  <h1><i class="bi bi-clock-history text-primary"></i> {{ pol.name }} <span class="badge badge-soft bg-{% if pol.enabled %}success{% else %}secondary{% endif %}-subtle text-body">{% if pol.enabled %}Active{% else %}Inactive{% endif %}</span></h1>
+  <div class="text-muted">{{ pol.hotel|default:"All hotels" }}</div></div>
+  {% if perm.billing >= 2 %}<button class="btn btn-soft" data-modal-url="{% url 'billing:late_policy_edit' pol.pk %}"><i class="bi bi-pencil"></i> <span>Edit</span></button>{% endif %}</div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="kpi"><div class="kpi-icon bg-success-subtle text-success"><i class="bi bi-hourglass-split"></i></div><div><div class="kpi-label">Free grace period</div><div class="kpi-value">{{ pol.grace_minutes }} <small class="fs-6">min</small></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi"><div class="kpi-icon bg-warning-subtle text-warning"><i class="bi bi-cash"></i></div><div><div class="kpi-label">Minimum fee</div><div class="kpi-value fs-5">GH₵ {{ pol.min_fee|money }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi"><div class="kpi-icon bg-danger-subtle text-danger"><i class="bi bi-shield-exclamation"></i></div><div><div class="kpi-label">Maximum fee</div><div class="kpi-value">{{ pol.cap_percent|floatformat:"-2" }}<small class="fs-6">% of nightly rate</small></div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi"><div class="kpi-icon bg-info-subtle text-info"><i class="bi bi-gem"></i></div><div><div class="kpi-label">VIP guests</div><div class="kpi-value fs-5">{% if pol.waive_vip %}Exempt{% else %}Charged{% endif %}</div></div></div></div></div>
+<div class="row g-3"><div class="col-lg-6">{% include 'crud/_inline.html' with blk=tiers title='Fee tiers' %}</div>
+  <div class="col-lg-6"><div class="card h-100 reveal"><div class="card-header d-flex justify-content-between align-items-center gap-2 flex-wrap"><h6 class="mb-0"><i class="bi bi-calculator text-primary"></i> <span>Example fees</span></h6>
+    <form class="input-group input-group-sm" style="max-width:220px"><span class="input-group-text">GH₵</span><input class="form-control" name="rate" value="{{ rate|floatformat:'0' }}" type="number" min="1"><button class="btn btn-soft"><span>Apply</span></button></form></div>
+    <table class="table table-sm align-middle"><thead><tr><th>Late by</th><th class="text-end">% of nightly rate</th><th class="text-end">Fee</th></tr></thead><tbody>
+      <tr><td>0 – {{ pol.grace_minutes }} min</td><td class="text-end">0%</td><td class="text-end text-success">GH₵ 0.00</td></tr>
+      {% for r in rows %}<tr><td>{{ r.from|add:0 }}{% if r.to %}–{{ r.to }}{% else %}+{% endif %} min</td><td class="text-end">{{ r.percent|floatformat:"-2" }}%</td><td class="text-end fw-semibold">GH₵ {{ r.fee|money }}</td></tr>{% endfor %}</tbody></table>
+    <div class="p-3 pt-0 small text-muted"><i class="bi bi-info-circle"></i> <span>Fee</span> = max(<span>Minimum fee</span>, <span>% of nightly rate</span>) ≤ <span>Maximum fee</span>. <span>Approve a later check-out time (no fee until then).</span> {{ pol.notes }}</div></div></div></div>
+{% endblock %}

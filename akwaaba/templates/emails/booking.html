@@ -1,0 +1,22 @@
+{% extends "emails/base.html" %}{% load ui %}
+{% block title %}<span>Booking confirmed</span> · {{ res.code }}{% endblock %}
+{% block content %}
+<p><span>Dear</span> {{ guest.first_name }},</p>
+<p>Thank you for your booking. We look forward to welcoming you.</p>
+<table class="kv" width="100%" cellspacing="0">
+<tr><td>Hotel</td><td>{{ res.hotel }}</td></tr>
+<tr><td>Room type</td><td>{{ res.room_type.name }}{% if res.room %} · {{ res.room }}{% endif %}</td></tr>
+<tr><td>Check-in</td><td>{{ res.check_in|date:"D d M Y" }} · {{ res.hotel.check_in_time|time:"H:i" }}</td></tr>
+<tr><td>Check-out</td><td>{{ res.check_out|date:"D d M Y" }} · {{ res.hotel.check_out_time|time:"H:i" }}</td></tr>
+<tr><td>Nights</td><td>{{ res.nights }}</td></tr>
+<tr><td>Guests</td><td>{{ res.adults }}{% if res.children %} + {{ res.children }}{% endif %}</td></tr>
+<tr><td>Rate per night</td><td>GH₵ {{ res.rate|money }}</td></tr>
+<tr><td>Room total</td><td>GH₵ {{ res.room_total|money }}</td></tr>
+{% if res.discount_amount %}<tr><td>Discount</td><td>− GH₵ {{ res.discount_amount|money }}</td></tr>{% endif %}
+<tr><td>Tax</td><td>GH₵ {{ res.tax_amount|money }}</td></tr>
+<tr><td>Total</td><td>GH₵ {{ res.grand_total|money }}</td></tr>
+{% if inv.amount_paid %}<tr><td>Paid so far</td><td>GH₵ {{ inv.amount_paid|money }}</td></tr>{% endif %}
+<tr><td>Balance due</td><td>GH₵ {{ inv.balance|money }}</td></tr></table>
+<p class="muted"><span>Late check-out policy</span>: {{ policy.grace_minutes }} min · <span>After the check-out time a late check-out fee may apply: free during the grace period, then a percentage of the nightly rate.</span></p>
+<p><span>Your invoice is attached.</span></p>
+{% endblock %}

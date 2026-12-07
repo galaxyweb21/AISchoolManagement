@@ -1,0 +1,14 @@
+{% load ui %}<html><head><meta charset="utf-8"><style>
+@page{size:A4;margin:1.6cm}body{font-family:Helvetica;font-size:10pt;color:#1e293b}h1{font-size:22pt;color:#4f46e5;margin:0}
+table{width:100%;border-collapse:collapse}th{background:#4f46e5;color:#fff;text-align:left;padding:6px;font-size:9pt}td{padding:6px;border-bottom:1px solid #e2e8f0}
+.r{text-align:right}.muted{color:#64748b}.tot td{border:0;padding:3px 6px}.badge{background:#eef2ff;color:#4f46e5;padding:2px 8px}</style></head><body>
+<table><tr><td><h1>INVOICE</h1><div class="muted">{{ inv.number }}</div></td><td class="r"><b>{{ org.name }}</b><br>{{ org.address }} {{ org.city }}<br>{{ org.email }} {{ org.phone }}</td></tr></table><br>
+<table><tr><td><b>Bill to</b><br>{{ inv.customer_name }}<br>{{ inv.customer_email }}</td><td class="r">Issued: {{ inv.issue_date|date:"d M Y" }}<br>Due: {{ inv.due_date|date:"d M Y" }}<br><span class="badge">{{ inv.get_status_display }}</span></td></tr></table><br>
+<table><tr><th>Description</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Amount</th></tr>
+{% for i in inv.items.all %}<tr><td>{{ i.description }}</td><td class="r">{{ i.quantity }}</td><td class="r">{{ i.unit_price|money }}</td><td class="r">{{ i.amount|money }}</td></tr>{% endfor %}</table><br>
+<table class="tot"><tr><td></td><td class="r" width="25%">Subtotal</td><td class="r" width="20%">{{ inv.subtotal|money }}</td></tr>
+<tr><td></td><td class="r">Discount</td><td class="r">-{{ inv.discount_amount|money }}</td></tr><tr><td></td><td class="r">Tax ({{ inv.tax_rate }}%)</td><td class="r">{{ inv.tax_amount|money }}</td></tr>
+<tr><td></td><td class="r"><b>Total (GHS)</b></td><td class="r"><b>{{ inv.total|money }}</b></td></tr><tr><td></td><td class="r">Paid</td><td class="r">{{ inv.amount_paid|money }}</td></tr>
+<tr><td></td><td class="r"><b>Balance due</b></td><td class="r"><b>{{ inv.balance|money }}</b></td></tr></table>
+{% if payments %}<br><b>Payments received</b><table>{% for p in payments %}<tr><td>{{ p.paid_at|date:"d M Y" }}</td><td>{{ p.reference }}</td><td>{{ p.get_method_display }}</td><td class="r">{{ p.amount|money }}</td></tr>{% endfor %}</table>{% endif %}
+{% if inv.notes %}<br><div class="muted">{{ inv.notes }}</div>{% endif %}<br><div class="muted" style="text-align:center">Thank you for choosing {{ org.name }}.</div></body></html>

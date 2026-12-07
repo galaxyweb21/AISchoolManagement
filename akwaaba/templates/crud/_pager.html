@@ -1,0 +1,11 @@
+{% if page.paginator.count > 20 or per != 20 %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-top"><small class="text-muted">{{ page.start_index }}–{{ page.end_index }} <span>of</span> {{ page.paginator.count }}</small>
+  <div class="d-flex align-items-center gap-3">
+    <div class="btn-group btn-group-sm" role="group" aria-label="Per page"><span class="btn btn-soft disabled"><span>Per page</span></span>
+      <a class="btn {% if per == 20 %}btn-primary{% else %}btn-soft{% endif %} page-link" href="?{% if qs_noper %}{{ qs_noper }}&{% endif %}per=20">20</a>
+      <a class="btn {% if per == 25 %}btn-primary{% else %}btn-soft{% endif %} page-link" href="?{% if qs_noper %}{{ qs_noper }}&{% endif %}per=25">25</a></div>
+    {% if page.paginator.num_pages > 1 %}<ul class="pagination pagination-sm mb-0">
+      {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?{% if qs_params %}{{ qs_params }}&{% endif %}page={{ page.previous_page_number }}">‹</a></li>{% endif %}
+      <li class="page-item active"><span class="page-link">{{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+      {% if page.has_next %}<li class="page-item"><a class="page-link" href="?{% if qs_params %}{{ qs_params }}&{% endif %}page={{ page.next_page_number }}">›</a></li>{% endif %}
+    </ul>{% endif %}</div></div>{% endif %}

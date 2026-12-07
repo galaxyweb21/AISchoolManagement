@@ -1,0 +1,15 @@
+{% load ui %}{% if view == 'list' %}{% include 'crud/_table.html' %}{% else %}
+<div class="order-grid">{% for row in rows %}{% with o=row.obj %}
+  <article class="order-card s-{{ o.status }}" style="--i:{{ forloop.counter0 }}">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <div><a class="fw-bold fs-6 text-decoration-none" href="{{ row.detail }}">{{ o.code }}</a><div class="small text-muted"><i class="bi bi-clock"></i> {{ o.created_at|timesince }}</div></div>
+      {{ row.cells.5 }}</div>
+    <div class="small text-muted"><i class="bi bi-{% if o.order_type == 'room_service' %}door-open{% elif o.order_type == 'takeaway' %}bag{% elif o.order_type == 'banquet' %}people{% else %}cup-hot{% endif %}"></i>
+      <span>{{ o.get_order_type_display }}</span> · {{ o.table|default:o.room|default:"—" }} · {{ o.guest|default:"—" }}</div>
+    <div class="oc-items">{% for it in o.items.all|slice:":4" %}<span class="oc-chip"><span class="oc-art" style="--h:{{ it.menu_item.hue }}">{% if it.menu_item.image %}<img src="{{ it.menu_item.image.url }}" alt="">{% else %}{{ it.menu_item.emoji|default:"🍽️" }}{% endif %}</span>{{ it.quantity }}× {{ it.menu_item.name }}</span>{% empty %}<span class="text-muted small">—</span>{% endfor %}
+      {% with n=o.items.all|length %}{% if n > 4 %}<span class="oc-chip">+{{ n|add:"-4" }}</span>{% endif %}{% endwith %}</div>
+    <div class="oc-foot"><div class="oc-total">GH₵ {{ o.total|money }}</div><div class="text-nowrap">{% include 'crud/_row_actions.html' %}<a class="btn btn-sm btn-soft" href="{{ row.detail }}" title="Open"><i class="bi bi-arrow-up-right"></i></a></div></div>
+  </article>{% endwith %}
+{% empty %}<div class="empty-state w-100" style="grid-column:1/-1"><i class="bi bi-inbox fs-1 d-block mb-2"></i><span>Nothing here yet.</span></div>{% endfor %}</div>
+{% include 'crud/_pager.html' %}
+{% endif %}
