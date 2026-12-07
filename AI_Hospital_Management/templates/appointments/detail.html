@@ -1,0 +1,110 @@
+{% extends "layouts/base.html" %}
+{% block title %}Appointment — {{ appointment.patient.full_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">Appointment</h1>
+        <p class="page-header__subtitle">{{ appointment.patient.full_name }} · {{ appointment.scheduled_at|date:"F d, Y · H:i" }}</p>
+    </div>
+    <div class="page-header__actions">
+        <a href="{% url 'appointments:list' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+        {% if appointment.status == 'SCHEDULED' %}
+        <a href="{% url 'appointments:check_in' appointment.id %}" class="btn btn-success btn-sm">
+            <i class="bi bi-check2"></i> Check In
+        </a>
+        {% endif %}
+        {% if appointment.status == 'CHECKED_IN' %}
+        <a href="{% url 'appointments:start' appointment.id %}" class="btn btn-primary btn-sm">
+            <i class="bi bi-play-fill"></i> Start Encounter
+        </a>
+        {% endif %}
+        {% if appointment.status == 'IN_PROGRESS' %}
+        <a href="{% url 'appointments:complete' appointment.id %}" class="btn btn-success btn-sm">
+            <i class="bi bi-check2-all"></i> Complete
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header">
+                <span><i class="bi bi-info-circle"></i> Appointment Details</span>
+                {% if appointment.status == 'COMPLETED' %}
+                    <span class="badge bg-success">{{ appointment.get_status_display }}</span>
+                {% elif appointment.status == 'CANCELLED' or appointment.status == 'NO_SHOW' %}
+                    <span class="badge bg-danger">{{ appointment.get_status_display }}</span>
+                {% elif appointment.status == 'IN_PROGRESS' or appointment.status == 'CHECKED_IN' %}
+                    <span class="badge bg-info">{{ appointment.get_status_display }}</span>
+                {% else %}
+                    <span class="badge bg-secondary">{{ appointment.get_status_display }}</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="text-muted small mb-1">Patient</div>
+                        <a href="{% url 'patients:detail' appointment.patient.id %}" style="font-weight: 500;">
+                            {{ appointment.patient.full_name }}
+                        </a>
+                        <div class="text-muted small"><code>{{ appointment.patient.mrn }}</code></div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small mb-1">Doctor</div>
+                        <div style="font-weight: 500;">Dr. {{ appointment.doctor.user.get_full_name }}</div>
+                        <div class="text-muted small">{{ appointment.doctor.specialization }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small mb-1">Scheduled</div>
+                        <div style="font-weight: 500;">{{ appointment.scheduled_at|date:"F d, Y" }}</div>
+                        <div class="text-muted small">{{ appointment.scheduled_at|time:"H:i" }} · {{ appointment.duration_minutes }} min</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small mb-1">Reason</div>
+                        <div>{{ appointment.reason|default:"—" }}</div>
+                    </div>
+                    {% if appointment.notes %}
+                    <div class="col-12">
+                        <div class="text-muted small mb-1">Notes</div>
+                        <div>{{ appointment.notes }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        {% if appointment.encounter %}
+        <div class="card">
+            <div class="card-header"><i class="bi bi-clipboard2-pulse"></i> Related Encounter</div>
+            <div class="card-body">
+                <p class="mb-2">
+                    <a href="{% url 'clinical:encounter_detail' appointment.encounter.id %}"
+                       class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-box-arrow-up-right"></i> Open Encounter
+                    </a>
+                </p>
+                <p class="mb-0 text-muted small">
+                    Started {{ appointment.encounter.started_at|date:"M d, Y H:i" }}
+                </p>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if appointment.triage %}
+        <div class="card">
+            <div class="card-header"><i class="bi bi-activity"></i> Triage</div>
+            <div class="card-body">
+                <p class="mb-2"><strong>Acuity:</strong> Level {{ appointment.triage.acuity }}</p>
+                <p class="mb-0"><strong>Symptoms:</strong> {{ appointment.triage.symptoms }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

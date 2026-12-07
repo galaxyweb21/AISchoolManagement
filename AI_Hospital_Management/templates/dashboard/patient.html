@@ -1,0 +1,124 @@
+{% extends "layouts/base.html" %}
+{% block title %}My Health{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4">
+    <div>
+        <h2 class="mb-1 fw-bold">Welcome, {{ patient.full_name }}</h2>
+        <p class="text-muted mb-0">
+            MRN <span class="badge bg-secondary ms-1">{{ patient.mrn }}</span> · Age {{ patient.age }}
+        </p>
+    </div>
+</div>
+
+{% if patient.allergies %}
+<div class="alert alert-danger border-0 shadow-sm d-flex align-items-center mb-4">
+    <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+    <div>
+        <strong class="d-block">Allergies on record:</strong>
+        <span>{{ patient.allergies }}</span>
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent py-3">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-calendar2-check text-primary me-2"></i> My Appointments</h6>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for a in appointments %}
+                <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
+                    <div>
+                        <div class="fw-medium text-dark">Dr. {{ a.doctor.user.get_full_name }}</div>
+                        <div class="text-muted small">{{ a.scheduled_at|date:"F d, Y · H:i" }}</div>
+                    </div>
+                    {% if a.status == 'COMPLETED' %}
+                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill">Completed</span>
+                    {% elif a.status == 'CANCELLED' or a.status == 'NO_SHOW' %}
+                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill">Cancelled</span>
+                    {% else %}
+                        <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 rounded-pill">Scheduled</span>
+                    {% endif %}
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted small px-4 py-4 text-center">No appointments yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent py-3">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-file-medical text-info me-2"></i> My Visits</h6>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for e in encounters %}
+                <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
+                    <div>
+                        <div class="fw-medium text-dark">Dr. {{ e.doctor.user.get_full_name }}</div>
+                        <div class="text-muted small">{{ e.started_at|date:"F d, Y" }}</div>
+                    </div>
+                    <a href="{% url 'clinical:encounter_pdf' e.id %}" class="btn btn-outline-danger btn-sm rounded-pill px-3" target="_blank">
+                        <i class="bi bi-file-pdf"></i> PDF
+                    </a>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted small px-4 py-4 text-center">No visits yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent py-3">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-receipt text-warning me-2"></i> My Invoices</h6>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for i in invoices %}
+                <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
+                    <div>
+                        <div class="fw-medium text-dark">#{{ i.id|stringformat:"s"|slice:":8" }}</div>
+                        <div class="text-muted small">Balance: {{ i.balance }}</div>
+                    </div>
+                    <a href="{% url 'billing:invoice_pdf' i.id %}" class="btn btn-outline-danger btn-sm rounded-pill px-3" target="_blank">
+                        <i class="bi bi-file-pdf"></i> PDF
+                    </a>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted small px-4 py-4 text-center">No invoices.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent py-3">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-person-vcard text-secondary me-2"></i> My Profile</h6>
+            </div>
+            <div class="card-body px-4">
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-muted">Blood group</span>
+                    <span class="fw-medium">{{ patient.blood_group|default:"—" }}</span>
+                </div>
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-muted">Date of birth</span>
+                    <span class="fw-medium">{{ patient.date_of_birth }}</span>
+                </div>
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="text-muted">Phone</span>
+                    <span class="fw-medium">{{ patient.phone|default:"—" }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-2">
+                    <span class="text-muted">Chronic conditions</span>
+                    <span class="fw-medium text-end" style="max-width: 60%;">{{ patient.chronic_conditions|default:"None recorded" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

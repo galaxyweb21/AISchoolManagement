@@ -1,0 +1,122 @@
+{% extends "pdf/base.html" %}
+
+{% block doc_title %}Prescription{% endblock %}
+
+{% block content %}
+<table class="meta-table">
+    <tr>
+        <td style="width:33%;">
+            <h4>Patient</h4>
+            <p><strong>{{ encounter.patient.full_name }}</strong></p>
+            <p>MRN: {{ encounter.patient.mrn }}</p>
+            <p>DOB: {{ encounter.patient.date_of_birth }} (Age {{ encounter.patient.age }})</p>
+            <p>Gender: {{ encounter.patient.get_gender_display }}</p>
+        </td>
+        <td style="width:33%;">
+            <h4>Prescriber</h4>
+            <p><strong>Dr. {{ encounter.doctor.user.get_full_name }}</strong></p>
+            <p>{{ encounter.doctor.specialization }}</p>
+            <p>License: {{ encounter.doctor.license_number }}</p>
+            <p>Contact: {{ encounter.doctor.user.phone|default:"—" }}</p>
+        </td>
+        <td style="width:34%;">
+            <h4>Visit</h4>
+            <p>Date: {{ encounter.started_at|date:"F d, Y H:i" }}</p>
+            <p>Type: {{ encounter.get_encounter_type_display }}</p>
+            <p>Encounter ID: {{ encounter.id|stringformat:"s"|slice:":8" }}</p>
+        </td>
+    </tr>
+</table>
+
+{% if encounter.patient.allergies %}
+<table class="meta-table">
+    <tr>
+        <td style="border-color:#dc2626;">
+            <h4 style="color:#dc2626;">Allergies (Alert)</h4>
+            <p>{{ encounter.patient.allergies }}</p>
+        </td>
+    </tr>
+</table>
+{% endif %}
+
+<h2 class="section">Diagnoses</h2>
+{% if encounter.diagnoses.all %}
+<table class="data">
+    <thead>
+        <tr><th>ICD-10</th><th>Description</th><th>Primary</th></tr>
+    </thead>
+    <tbody>
+        {% for d in encounter.diagnoses.all %}
+        <tr>
+            <td>{{ d.icd10_code }}</td>
+            <td>{{ d.description }}</td>
+            <td>{% if d.is_primary %}Yes{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="muted">No diagnoses recorded.</p>
+{% endif %}
+
+<h2 class="section">Prescriptions</h2>
+{% if encounter.prescriptions.all %}
+<table class="data">
+    <thead>
+        <tr>
+            <th>Medicine</th>
+            <th>Dosage</th>
+            <th>Frequency</th>
+            <th class="right">Days</th>
+            <th>Instructions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for p in encounter.prescriptions.all %}
+        <tr>
+            <td><strong>{{ p.medicine_name }}</strong></td>
+            <td>{{ p.dosage }}</td>
+            <td>{{ p.frequency }}</td>
+            <td class="right">{{ p.duration_days }}</td>
+            <td>{{ p.instructions|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="muted">No medications prescribed.</p>
+{% endif %}
+
+{% if encounter.vitals.all %}
+<h2 class="section">Vitals at Visit</h2>
+<table class="data">
+    <thead>
+        <tr><th>Time</th><th>Temp</th><th>HR</th><th>BP</th><th>RR</th><th>SpO₂</th></tr>
+    </thead>
+    <tbody>
+        {% for v in encounter.vitals.all %}
+        <tr>
+            <td>{{ v.created_at|date:"H:i" }}</td>
+            <td>{{ v.temperature_c|default:"—" }}°C</td>
+            <td>{{ v.heart_rate|default:"—" }}</td>
+            <td>{{ v.blood_pressure|default:"—" }}</td>
+            <td>{{ v.respiratory_rate|default:"—" }}</td>
+            <td>{{ v.oxygen_saturation|default:"—" }}%</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<table class="signature-table">
+    <tr>
+        <td style="width:40%;">Patient signature</td>
+        <td style="width:20%; border:none;"></td>
+        <td style="width:40%;">Dr. {{ encounter.doctor.user.get_full_name }}</td>
+    </tr>
+</table>
+{% endblock %}
+
+{% block footer_text %}
+This prescription is valid for 30 days from the date of issue.
+{% endblock %}

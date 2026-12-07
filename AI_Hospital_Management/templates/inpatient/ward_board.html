@@ -1,0 +1,52 @@
+{% extends "layouts/base.html" %}
+{% block title %}Wards & Beds{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">Wards &amp; Beds</h1>
+        <p class="page-header__subtitle">Live occupancy across {{ wards|length }} ward{{ wards|length|pluralize }}</p>
+    </div>
+    <div class="page-header__actions">
+        <a href="{% url 'inpatient:admission_list' %}" class="btn btn-primary btn-sm">
+            <i class="bi bi-clipboard2-plus"></i> Active Admissions
+        </a>
+    </div>
+</div>
+
+{% for ward in wards %}
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h5 class="mb-0">{{ ward.name }}</h5>
+                <small class="text-muted">{{ ward.get_ward_type_display }}{% if ward.floor %} · Floor {{ ward.floor }}{% endif %}</small>
+            </div>
+            <div class="text-end">
+                <span class="badge bg-primary">{{ ward.occupancy_rate }}% occupied</span>
+                <div><small class="text-muted">{{ ward.available_bed_count }} of {{ ward.bed_count }} beds free</small></div>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            {% for bed in ward.beds.all %}
+            <div class="border rounded p-2 text-center" style="min-width:90px;
+                {% if bed.status == 'AVAILABLE' %}background:#e6f7ee;border-color:#34c38f;
+                {% elif bed.status == 'OCCUPIED' %}background:#fdecea;border-color:#f46a6a;
+                {% elif bed.status == 'CLEANING' %}background:#fff8e1;border-color:#f1b44c;
+                {% else %}background:#f1f1f1;border-color:#ccc;{% endif %}">
+                <div class="fw-bold">{{ bed.bed_number }}</div>
+                <small>{{ bed.get_status_display }}</small>
+            </div>
+            {% empty %}
+            <p class="text-muted mb-0">No beds configured for this ward yet — add some in the Django admin.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% empty %}
+<div class="card"><div class="card-body">
+    <p class="mb-0">No wards configured yet. Add wards and beds from the
+        <a href="/admin/inpatient/ward/add/">Django admin</a> to start tracking inpatient capacity.</p>
+</div></div>
+{% endfor %}
+{% endblock %}

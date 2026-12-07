@@ -1,0 +1,59 @@
+{% extends "layouts/base.html" %}
+{% block title %}Active Admissions{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">Active Admissions</h1>
+        <p class="page-header__subtitle">{{ admissions|length }} patient{{ admissions|length|pluralize }} currently admitted</p>
+    </div>
+    <div class="page-header__actions">
+        <a href="{% url 'inpatient:ward_board' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-hospital"></i> Ward Board
+        </a>
+        <a href="/admin/inpatient/admission/add/" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg"></i> Admit Patient
+        </a>
+    </div>
+</div>
+
+<form method="get" class="card mb-3">
+    <div class="card-body d-flex gap-2">
+        <input type="text" name="q" class="form-control" placeholder="Search patient name" value="{{ q }}">
+        <button class="btn btn-outline-primary" type="submit">Search</button>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Patient</th>
+                    <th>Bed</th>
+                    <th>Type</th>
+                    <th>Admitted</th>
+                    <th>Length of Stay</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for admission in admissions %}
+                <tr>
+                    <td><a href="{% url 'inpatient:admission_detail' admission.pk %}">{{ admission.patient.full_name }}</a></td>
+                    <td>{{ admission.bed }}</td>
+                    <td>{{ admission.get_admission_type_display }}</td>
+                    <td>{{ admission.admitted_at|date:"d M Y H:i" }}</td>
+                    <td>{{ admission.length_of_stay_days }} day{{ admission.length_of_stay_days|pluralize }}</td>
+                    <td class="text-end">
+                        <a href="{% url 'inpatient:admission_discharge' admission.pk %}" class="btn btn-sm btn-outline-danger">Discharge</a>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No active admissions.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}AI Hospital Management{% endblock %}</title>
+
+    {% include "layouts/header.html" %}
+
+</head>
+<body>
+
+<!-- Top navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary fixed-top">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="{% url 'dashboard:home' %}">
+            <i class="bi bi-hospital"></i> AI Hospital
+        </a>
+        <form class="d-flex ms-3 flex-grow-1" method="get" action="{% url 'core:search' %}" style="max-width: 420px;">
+            <input class="form-control form-control-sm" type="search" name="q"
+                   placeholder="Search patients, appointments, encounters..."
+                   value="{{ request.GET.q }}">
+        </form>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#topnav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="topnav">
+            <ul class="navbar-nav ms-auto align-items-lg-center">
+                {% if user.is_authenticated %}
+                <li class="nav-item">
+                        <span class="navbar-text text-white me-3">
+                            <i class="bi bi-person-circle"></i>
+                            {{ user.get_full_name|default:user.username }}
+                            <span class="badge bg-light text-dark ms-1">{{ user.role }}</span>
+                        </span>
+                </li>
+                <li class="nav-item">
+                    <form method="post" action="{% url 'accounts:logout' %}" class="d-inline">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-outline-light" type="submit">
+                            <i class="bi bi-box-arrow-right"></i> Logout
+                        </button>
+                    </form>
+                </li>
+                {% else %}
+                <li class="nav-item">
+                    <a class="btn btn-sm btn-light" href="{% url 'accounts:login' %}">Login</a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="app-shell">
+
+
+    {% include "layouts/sidebar.html" %}
+
+    <!-- Main content -->
+    <main class="app-main">
+        {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+
+    {% include "layouts/js.html" %}
+
+<script>
+    // Sidebar toggle for mobile
+    const toggle = document.getElementById("sidebarToggle");
+    const sidebar = document.getElementById("appSidebar");
+    if (toggle && sidebar) {
+        toggle.addEventListener("click", () => sidebar.classList.toggle("open"));
+        document.addEventListener("click", (e) => {
+            if (window.innerWidth < 992 &&
+                sidebar.classList.contains("open") &&
+                !sidebar.contains(e.target) &&
+                e.target !== toggle) {
+                sidebar.classList.remove("open");
+            }
+        });
+    }
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

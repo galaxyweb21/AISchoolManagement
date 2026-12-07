@@ -1,0 +1,278 @@
+{% extends "layouts/base.html" %}
+{% block title %}Encounter — {{ encounter.patient.full_name }}{% endblock %}
+
+{% block content %}
+
+<!-- =========================
+     PAGE HEADER
+     ========================= -->
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+    <div>
+        <h3 class="mb-1">Encounter — {{ encounter.patient.full_name }}</h3>
+        <p class="text-muted small mb-0">
+            Dr. {{ encounter.doctor.user.get_full_name }} ·
+            {{ encounter.get_encounter_type_display }} ·
+            Started {{ encounter.started_at|date:"M d, Y H:i" }}
+            {% if encounter.closed_at %}
+                · <span class="badge bg-success">Closed {{ encounter.closed_at|date:"M d H:i" }}</span>
+            {% else %}
+                · <span class="badge bg-warning text-dark">Open</span>
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'clinical:encounter_print' encounter.id %}"
+           class="btn btn-sm btn-outline-secondary" target="_blank">
+            <i class="bi bi-printer"></i> Print
+        </a>
+        <a href="{% url 'clinical:encounter_pdf' encounter.id %}"
+           class="btn btn-sm btn-outline-danger" target="_blank">
+            <i class="bi bi-file-pdf"></i> PDF
+        </a>
+        <a href="{% url 'core:audit_record' 'encounter' encounter.id %}"
+           class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-clock-history"></i> History
+        </a>
+        {% if not encounter.closed_at %}
+            <a href="{% url 'clinical:close_encounter' encounter.id %}"
+               class="btn btn-sm btn-danger">
+                <i class="bi bi-check-circle"></i> Close Encounter
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- =========================
+     MAIN GRID
+     ========================= -->
+<div class="row g-3">
+
+    <!-- Left column — visit summary -->
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-info-circle"></i> Visit Info</div>
+            <div class="card-body">
+                <p class="mb-2"><strong>Patient:</strong> {{ encounter.patient.full_name }}</p>
+                <p class="mb-2"><strong>MRN:</strong> {{ encounter.patient.mrn }}</p>
+                <p class="mb-2"><strong>Age:</strong> {{ encounter.patient.age }}</p>
+                <p class="mb-2"><strong>Doctor:</strong> Dr. {{ encounter.doctor.user.last_name }}</p>
+                <p class="mb-2"><strong>Type:</strong> {{ encounter.get_encounter_type_display }}</p>
+                <p class="mb-2"><strong>Chief complaint:</strong>
+                    {{ encounter.chief_complaint|default:"—" }}</p>
+                <p class="mb-0"><strong>Notes:</strong> {{ encounter.notes|default:"—" }}</p>
+            </div>
+        </div>
+
+        {% if encounter.patient.allergies %}
+        <div class="card border-danger mb-3">
+            <div class="card-header text-danger">
+                <i class="bi bi-exclamation-triangle"></i> Allergies Alert
+            </div>
+            <div class="card-body">
+                <p class="mb-0">{{ encounter.patient.allergies }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Right column — clinical data -->
+    <div class="col-lg-8">
+
+        <!-- Diagnoses -->
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clipboard2-pulse"></i> Diagnoses</span>
+                <button type="button" class="btn btn-sm btn-primary"
+                        data-bs-toggle="modal" data-bs-target="#aiModal">
+                    <i class="bi bi-robot"></i> AI Suggest
+                </button>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for d in encounter.diagnoses.all %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>
+                        <code>{{ d.icd10_code }}</code> — {{ d.description }}
+                        {% if d.ai_suggested %}
+                            <span class="badge bg-info text-dark ms-1">AI</span>
+                        {% endif %}
+                    </span>
+                    {% if d.is_primary %}<span class="badge bg-primary">Primary</span>{% endif %}
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted small">No diagnoses yet.</li>
+                {% endfor %}
+            </ul>
+            <div class="card-footer">
+                <form method="post" action="{% url 'clinical:add_diagnosis' encounter.id %}" class="row g-2 align-items-center">
+                    {% csrf_token %}
+                    <div class="col-md-3">{{ diagnosis_form.icd10_code }}</div>
+                    <div class="col-md-5">{{ diagnosis_form.description }}</div>
+                    <div class="col-md-2 form-check pt-2 ms-2">
+                        {{ diagnosis_form.is_primary }}
+                        <label class="form-check-label small">Primary</label>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-sm btn-primary w-100">
+                            <i class="bi bi-plus"></i> Add
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Prescriptions -->
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-capsule"></i> Prescriptions</div>
+            <ul class="list-group list-group-flush">
+                {% for p in encounter.prescriptions.all %}
+                <li class="list-group-item">
+                    <strong>{{ p.medicine_name }}</strong> —
+                    {{ p.dosage }} × {{ p.frequency }} for {{ p.duration_days }} days
+                    {% if p.instructions %}
+                        <div class="small text-muted">{{ p.instructions }}</div>
+                    {% endif %}
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted small">No prescriptions yet.</li>
+                {% endfor %}
+            </ul>
+            <div class="card-footer">
+                <form method="post" action="{% url 'clinical:add_prescription' encounter.id %}" class="row g-2 align-items-center">
+                    {% csrf_token %}
+                    <div class="col-md-3">{{ prescription_form.medicine_name }}</div>
+                    <div class="col-md-2">{{ prescription_form.dosage }}</div>
+                    <div class="col-md-2">{{ prescription_form.frequency }}</div>
+                    <div class="col-md-1">{{ prescription_form.duration_days }}</div>
+                    <div class="col-md-3">{{ prescription_form.instructions }}</div>
+                    <div class="col-md-1">
+                        <button class="btn btn-sm btn-primary w-100" title="Add">
+                            <i class="bi bi-plus"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Vitals -->
+        <div class="card">
+            <div class="card-header"><i class="bi bi-heart-pulse"></i> Vitals</div>
+            <ul class="list-group list-group-flush">
+                {% for v in encounter.vitals.all %}
+                <li class="list-group-item small">
+                    <strong>T</strong> {{ v.temperature_c|default:"—" }}°C ·
+                    <strong>HR</strong> {{ v.heart_rate|default:"—" }} ·
+                    <strong>BP</strong> {{ v.blood_pressure|default:"—" }} ·
+                    <strong>RR</strong> {{ v.respiratory_rate|default:"—" }} ·
+                    <strong>SpO₂</strong> {{ v.oxygen_saturation|default:"—" }}%
+                    <span class="text-muted">— {{ v.created_at|date:"M d, H:i" }}</span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted small">No vitals recorded yet.</li>
+                {% endfor %}
+            </ul>
+            <div class="card-footer">
+                <form method="post" action="{% url 'clinical:add_vitals' encounter.id %}" class="row g-2 align-items-center">
+                    {% csrf_token %}
+                    <div class="col-md-2">{{ vitals_form.temperature_c }}</div>
+                    <div class="col-md-2">{{ vitals_form.heart_rate }}</div>
+                    <div class="col-md-2">{{ vitals_form.blood_pressure }}</div>
+                    <div class="col-md-2">{{ vitals_form.respiratory_rate }}</div>
+                    <div class="col-md-2">{{ vitals_form.oxygen_saturation }}</div>
+                    <div class="col-md-2">
+                        <button class="btn btn-sm btn-primary w-100">
+                            <i class="bi bi-plus"></i> Record
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- =========================
+     AI SUGGEST MODAL
+     ========================= -->
+<div class="modal fade" id="aiModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-robot"></i> AI Differential Diagnosis</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small">
+          AI suggestions are decision support only. Any suggested diagnosis is queued
+          for doctor review before being saved.
+        </p>
+        <textarea id="aiSymptoms" class="form-control mb-2" rows="4"
+                  placeholder="Describe the patient's symptoms..."></textarea>
+        <button id="aiSend" class="btn btn-primary btn-sm" type="button">
+            <i class="bi bi-send"></i> Ask AI
+        </button>
+        <pre id="aiResponse"
+             class="bg-light p-3 mt-3 rounded border small"
+             style="white-space: pre-wrap; min-height: 80px; display: none;"></pre>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const sendBtn = document.getElementById("aiSend");
+    const symptomsField = document.getElementById("aiSymptoms");
+    const output = document.getElementById("aiResponse");
+    const csrfInput = document.querySelector("[name=csrfmiddlewaretoken]");
+    const csrf = csrfInput ? csrfInput.value : "";
+
+    if (!sendBtn) return;
+
+    sendBtn.addEventListener("click", async () => {
+        const symptoms = symptomsField.value.trim();
+        if (!symptoms) {
+            output.style.display = "block";
+            output.textContent = "Please describe the symptoms first.";
+            return;
+        }
+
+        output.style.display = "block";
+        output.textContent = "Thinking...";
+
+        try {
+            const resp = await fetch("{% url 'ai_agent:suggest-diagnosis' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrf,
+                },
+                body: JSON.stringify({
+                    encounter_id: "{{ encounter.id }}",
+                    symptoms: symptoms,
+                }),
+            });
+
+            const data = await resp.json();
+
+            if (!resp.ok) {
+                output.textContent = "Error: " + (data.detail || JSON.stringify(data));
+                return;
+            }
+
+            output.textContent = data.suggestions
+                ? data.suggestions + "\n\n(Queued for approval — see AI Assistant → Approvals)"
+                : JSON.stringify(data, null, 2);
+        } catch (err) {
+            output.textContent = "Request failed: " + err.message;
+        }
+    });
+})();
+</script>
+{% endblock %}

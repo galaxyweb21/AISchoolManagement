@@ -1,0 +1,117 @@
+{% extends "layouts/base.html" %}
+{% block title %}Reception Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4">
+    <div>
+        <h2 class="mb-1 fw-bold">Reception Desk</h2>
+        <p class="text-muted mb-0">Manage arrivals, scheduling, and registration</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'appointments:create' %}" class="btn btn-primary btn-sm rounded-pill px-3">
+            <i class="bi bi-plus-lg me-1"></i> New Appointment
+        </a>
+        <a href="{% url 'patients:create' %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+            <i class="bi bi-person-plus me-1"></i> New Patient
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-calendar-day text-primary me-2"></i> Today's Appointments</h6>
+                <span class="badge bg-primary rounded-pill">{{ appointments_today|length }}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4" style="width: 90px;">Time</th>
+                            <th>Patient</th>
+                            <th>Doctor</th>
+                            <th>Status</th>
+                            <th class="text-end pe-4" style="width: 130px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in appointments_today %}
+                        <tr>
+                            <td class="ps-4"><span class="badge bg-light text-dark border">{{ a.scheduled_at|time:"H:i" }}</span></td>
+                            <td class="fw-medium text-dark">{{ a.patient.full_name }}</td>
+                            <td class="text-muted">Dr. {{ a.doctor.user.last_name }}</td>
+                            <td>
+                                {% if a.status == 'COMPLETED' %}
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill">Completed</span>
+                                {% elif a.status == 'CANCELLED' or a.status == 'NO_SHOW' %}
+                                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill">Cancelled</span>
+                                {% elif a.status == 'CHECKED_IN' %}
+                                    <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill">Checked In</span>
+                                {% else %}
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 rounded-pill">Scheduled</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end pe-4">
+                                {% if a.status == 'SCHEDULED' %}
+                                <form method="post" action="{% url 'appointments:check_in' a.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button class="btn btn-success btn-sm rounded-pill px-3">
+                                        <i class="bi bi-check2"></i> In
+                                    </button>
+                                </form>
+                                {% else %}
+                                <a href="{% url 'appointments:detail' a.id %}" class="btn btn-light btn-sm rounded-pill px-3 text-primary">
+                                    View
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-5">
+                            <i class="bi bi-calendar-x fs-2 d-block mb-2 text-black-50"></i>
+                            Nothing scheduled for today
+                        </td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-people text-secondary me-2"></i> Recently Registered</h6>
+                <a href="{% url 'patients:list' %}" class="btn btn-sm btn-light text-primary fw-medium rounded-pill">View all</a>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for p in recent_patients %}
+                <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
+                    <div>
+                        <a href="{% url 'patients:detail' p.id %}" class="fw-medium text-primary text-decoration-none">{{ p.full_name }}</a>
+                        <span class="text-muted small ms-2"><code>{{ p.mrn }}</code></span>
+                    </div>
+                    <span class="text-muted small">{{ p.created_at|date:"M d, Y" }}</span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted small px-4 py-4 text-center">No patients registered yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-transparent py-3">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-exclamation-circle text-danger me-2"></i> Billing Alerts</h6>
+            </div>
+            <div class="card-body text-center py-4">
+                <h1 class="fw-bold text-danger mb-1">{{ unpaid_invoices }}</h1>
+                <p class="text-muted small mb-4">Unpaid invoices</p>
+                <a href="{% url 'billing:invoice_list' %}" class="btn btn-outline-primary w-100 rounded-pill">
+                    <i class="bi bi-receipt me-1"></i> View Billing
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

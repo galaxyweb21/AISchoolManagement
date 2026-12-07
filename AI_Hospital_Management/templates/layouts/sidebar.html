@@ -1,0 +1,88 @@
+{% if user.is_authenticated %}
+<aside class="app-sidebar" id="appSidebar">
+    <div class="app-sidebar__brand">
+        <i class="bi bi-hospital"></i>
+        <span>AI Hospital</span>
+    </div>
+
+    <nav class="app-sidebar__nav">
+        <div class="app-sidebar__section">Main</div>
+        <a class="app-sidebar__link {% if request.resolver_match.namespace == 'dashboard' %}active{% endif %}" href="{% url 'dashboard:home' %}">
+            <i class="bi bi-grid-1x2"></i> Dashboard
+        </a>
+
+        {% if user.role in "ADMIN RECEPTIONIST NURSE DOCTOR" %}
+        <div class="app-sidebar__section">Clinical</div>
+        <a class="app-sidebar__link {% if request.resolver_match.namespace == 'patients' %}active{% endif %}" href="{% url 'patients:list' %}">
+            <i class="bi bi-people"></i> Patients
+        </a>
+        <a class="app-sidebar__link {% if request.resolver_match.namespace == 'appointments' %}active{% endif %}" href="{% url 'appointments:list' %}">
+            <i class="bi bi-calendar2-check"></i> Appointments
+        </a>
+        {% endif %}
+
+        {% if user.role in "ADMIN DOCTOR NURSE" %}
+        <a class="app-sidebar__link {% if request.resolver_match.namespace == 'clinical' %}active{% endif %}" href="{% url 'clinical:encounter_list' %}">
+            <i class="bi bi-clipboard2-pulse"></i> Encounters
+        </a>
+        <a class="app-sidebar__link {% if request.resolver_match.namespace == 'laboratory' %}active{% endif %}" href="{% url 'laboratory:order_list' %}">
+            <i class="bi bi-eyedropper"></i> Laboratory
+        </a>
+        <a class="app-sidebar__link {% if request.resolver_match.namespace == 'inpatient' %}active{% endif %}" href="{% url 'inpatient:ward_board' %}">
+            <i class="bi bi-hospital"></i> Wards & Beds
+        </a>
+        {% endif %}
+
+        {% if user.role in "ADMIN PHARMACIST" %}
+        <div class="app-sidebar__section">Operations</div>
+        <a class="app-sidebar__link {% if request.resolver_match.namespace == 'pharmacy' %}active{% endif %}" href="{% url 'pharmacy:medicine_list' %}">
+            <i class="bi bi-capsule"></i> Pharmacy
+        </a>
+        {% endif %}
+
+        {% if user.role in "ADMIN RECEPTIONIST" %}
+        <a class="app-sidebar__link {% if request.resolver_match.namespace == 'billing' %}active{% endif %}" href="{% url 'billing:invoice_list' %}">
+            <i class="bi bi-receipt"></i> Billing
+        </a>
+        {% endif %}
+
+        {% if user.role in "ADMIN DOCTOR" %}
+        <div class="app-sidebar__section">Intelligence</div>
+        <a class="app-sidebar__link {% if request.resolver_match.namespace == 'ai_agent' %}active{% endif %}" href="{% url 'ai_agent:chat' %}">
+            <i class="bi bi-robot"></i> AI Assistant
+        </a>
+        {% endif %}
+
+        {% if user.role == "ADMIN" %}
+        <a class="app-sidebar__link {% if request.resolver_match.namespace == 'analytics' %}active{% endif %}" href="{% url 'analytics:dashboard' %}">
+            <i class="bi bi-graph-up-arrow"></i> Analytics
+        </a>
+        <a class="app-sidebar__link {% if request.resolver_match.namespace == 'core' and 'audit' in request.path %}active{% endif %}" href="{% url 'core:audit_home' %}">
+            <i class="bi bi-shield-check"></i> Audit Log
+        </a>
+
+        <div class="app-sidebar__section">System</div>
+        <a class="app-sidebar__link {% if request.resolver_match.namespace == 'accounts' and 'staff' in request.path %}active{% endif %}" href="{% url 'accounts:staff_list' %}">
+            <i class="bi bi-person-badge"></i> Staff Management
+        </a>
+        <a class="app-sidebar__link" href="/admin/">
+            <i class="bi bi-sliders"></i> Django Admin
+        </a>
+        {% endif %}
+    </nav>
+
+    <div class="app-sidebar__footer">
+        <div class="app-sidebar__avatar">{{ user.username|first|upper }}</div>
+        <div class="flex-grow-1">
+            <div class="app-sidebar__user-name">{{ user.get_full_name|default:user.username }}</div>
+            <div class="app-sidebar__user-role">{{ user.role }}</div>
+        </div>
+        <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" style="background:none;border:none;color:var(--sidebar-text);cursor:pointer;" title="Sign out">
+                <i class="bi bi-box-arrow-right" style="font-size:18px;"></i>
+            </button>
+        </form>
+    </div>
+</aside>
+{% endif %}

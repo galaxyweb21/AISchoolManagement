@@ -1,0 +1,132 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include "layouts/header.html" %}
+</head>
+<body>
+
+{% if user.is_authenticated %}
+
+    {% include "layouts/sidebar.html" %}
+
+    <header class="app-topbar">
+        <div class="d-flex align-items-center gap-3">
+            <button class="app-topbar__toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+                <i class="bi bi-list"></i>
+            </button>
+            <form class="app-topbar__search" method="get" action="{% url 'core:search' %}">
+                <i class="bi bi-search"></i>
+                <input type="search" name="q" placeholder="Search patients, MRN..." value="{{ request.GET.q }}" autocomplete="off">
+            </form>
+        </div>
+
+        <div class="app-topbar__actions">
+            <!-- Theme Toggle -->
+            <button class="theme-toggle" id="themeToggle" title="Toggle Dark/Light Mode">
+                <i class="bi bi-moon-stars" id="themeIcon"></i>
+            </button>
+
+            <a href="{% url 'notifications:inbox' %}" class="app-topbar__icon-btn" title="Notifications">
+                <i class="bi bi-bell"></i>
+            </a>
+            <a href="{% url 'ai_agent:chat' %}" class="app-topbar__icon-btn" title="AI Assistant">
+                <i class="bi bi-robot"></i>
+            </a>
+
+            <div class="app-topbar__user">
+                <div class="app-topbar__user-avatar">{{ user.username|first|upper }}</div>
+                <div class="d-none d-md-block">
+                    <div class="app-topbar__user-name">{{ user.get_full_name|default:user.username }}</div>
+                    <div class="app-topbar__user-role">{{ user.role }}</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+{% endif %}
+
+<main class="{% if user.is_authenticated %}app-main{% endif %}">
+
+    <!-- Toasts for Messages -->
+    {% if messages %}
+        <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1055; margin-top: 70px;">
+            {% for message in messages %}
+            <div class="toast show align-items-center text-bg-{{ message.tags|default:'primary' }} border-0 mb-2" role="alert">
+                <div class="d-flex">
+                    <div class="toast-body">{{ message }}</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+</main>
+
+{% include "layouts/js.html" %}
+
+<script>
+    // --- Sidebar Toggle ---
+    (function () {
+        const toggle = document.getElementById("sidebarToggle");
+        const sidebar = document.getElementById("appSidebar");
+        if (!toggle || !sidebar) return;
+        toggle.addEventListener("click", (e) => {
+            e.stopPropagation();
+            sidebar.classList.toggle("open");
+        });
+        document.addEventListener("click", (e) => {
+            if (window.innerWidth < 992 && sidebar.classList.contains("open") &&
+                !sidebar.contains(e.target) && !toggle.contains(e.target)) {
+                sidebar.classList.remove("open");
+            }
+        });
+    })();
+
+    // --- Theme Toggle Logic ---
+    (function() {
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const html = document.documentElement;
+
+        // Set initial icon based on current theme
+        const currentTheme = html.getAttribute('data-theme');
+        if (currentTheme === 'dark') {
+            themeIcon.classList.replace('bi-moon-stars', 'bi-sun');
+        }
+
+        themeToggle.addEventListener('click', () => {
+            let theme = html.getAttribute('data-theme');
+            if (theme === 'light') {
+                html.setAttribute('data-theme', 'dark');
+                localStorage.setItem('theme', 'dark');
+                themeIcon.classList.replace('bi-moon-stars', 'bi-sun');
+            } else {
+                html.setAttribute('data-theme', 'light');
+                localStorage.setItem('theme', 'light');
+                themeIcon.classList.replace('bi-sun', 'bi-moon-stars');
+            }
+        });
+    })();
+
+    // Initialize Bootstrap Toasts
+    var toastElList = [].slice.call(document.querySelectorAll('.toast'))
+    var toastList = toastElList.map(function (toastEl) {
+      return new bootstrap.Toast(toastEl, { autohide: true, delay: 5000 })
+    })
+    toastList.forEach(toast => toast.show());
+
+    // Register Service Worker
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/static/sw.js', { scope: '/' });
+        });
+    }
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

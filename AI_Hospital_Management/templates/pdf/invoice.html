@@ -1,0 +1,94 @@
+{% extends "pdf/base.html" %}
+
+{% block doc_title %}Invoice{% endblock %}
+
+{% block content %}
+<table class="meta-table">
+    <tr>
+        <td style="width:50%;">
+            <h4>Billed to</h4>
+            <p><strong>{{ invoice.patient.full_name }}</strong></p>
+            <p>MRN: {{ invoice.patient.mrn }}</p>
+            <p>{{ invoice.patient.address|default:"" }}</p>
+            <p>{{ invoice.patient.phone }}</p>
+        </td>
+        <td style="width:50%;">
+            <h4>Invoice Details</h4>
+            <p>Number: <strong>{{ invoice.id|stringformat:"s"|slice:":8" }}</strong></p>
+            <p>Issued: {{ invoice.created_at|date:"F d, Y" }}</p>
+            {% if invoice.encounter %}
+            <p>Encounter: {{ invoice.encounter.id|stringformat:"s"|slice:":8" }}</p>
+            {% endif %}
+            <p>Status: {{ invoice.get_status_display }}</p>
+        </td>
+    </tr>
+</table>
+
+<h2 class="section">Line Items</h2>
+<table class="data">
+    <thead>
+        <tr>
+            <th>Code</th>
+            <th>Description</th>
+            <th class="right">Qty</th>
+            <th class="right">Unit Price</th>
+            <th class="right">Subtotal</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in invoice.items.all %}
+        <tr>
+            <td>{{ item.service_code }}</td>
+            <td>{{ item.description }}</td>
+            <td class="right">{{ item.quantity }}</td>
+            <td class="right">{{ item.unit_price }}</td>
+            <td class="right">{{ item.subtotal }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="muted">No items.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<table class="totals-table">
+    <tr>
+        <td>Subtotal</td>
+        <td class="right">{{ invoice.total_amount }}</td>
+    </tr>
+    <tr>
+        <td>Paid</td>
+        <td class="right">{{ invoice.amount_paid }}</td>
+    </tr>
+    <tr class="grand">
+        <td>Balance Due</td>
+        <td class="right">{{ invoice.balance }}</td>
+    </tr>
+</table>
+
+{% if invoice.payments.all %}
+<h2 class="section">Payments Received</h2>
+<table class="data">
+    <thead>
+        <tr><th>Date</th><th>Method</th><th>Reference</th><th class="right">Amount</th></tr>
+    </thead>
+    <tbody>
+        {% for p in invoice.payments.all %}
+        <tr>
+            <td>{{ p.created_at|date:"M d, Y" }}</td>
+            <td>{{ p.get_method_display }}</td>
+            <td>{{ p.reference|default:"—" }}</td>
+            <td class="right">{{ p.amount }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<p class="muted" style="margin-top:20px;">
+    Payment is due within 30 days of the invoice date. For questions, contact the billing department.
+</p>
+{% endblock %}
+
+{% block footer_text %}
+Thank you for choosing AI Hospital Management.
+{% endblock %}

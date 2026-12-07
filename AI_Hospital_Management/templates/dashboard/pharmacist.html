@@ -1,0 +1,62 @@
+{% extends "layouts/base.html" %}
+{% block title %}Pharmacy Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4">
+    <div>
+        <h2 class="mb-1 fw-bold">Pharmacy Dashboard</h2>
+        <p class="text-muted mb-0">Inventory health and expiry alerts</p>
+    </div>
+    <div>
+        <a href="{% url 'pharmacy:medicine_list' %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+            <i class="bi bi-capsule me-1"></i> All Medicines
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3 border-bottom border-danger border-opacity-25">
+                <h6 class="mb-0 fw-bold text-danger"><i class="bi bi-exclamation-triangle me-2"></i> Low Stock (&lt; 20 units)</h6>
+                <span class="badge bg-danger rounded-pill">{{ low_stock_batches|length }}</span>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for b in low_stock_batches %}
+                <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
+                    <div>
+                        <div class="fw-medium text-dark">{{ b.medicine.name }}</div>
+                        <div class="text-muted small">Batch: {{ b.batch_number }}</div>
+                    </div>
+                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-3 py-2">{{ b.quantity }} units</span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted px-4 py-4 text-center">All stock levels healthy.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3 border-bottom border-warning border-opacity-25">
+                <h6 class="mb-0 fw-bold text-warning"><i class="bi bi-clock-history me-2"></i> Expiring &lt; 90 Days</h6>
+                <span class="badge bg-warning text-dark rounded-pill">{{ expiring_soon|length }}</span>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for b in expiring_soon %}
+                <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
+                    <div>
+                        <div class="fw-medium text-dark">{{ b.medicine.name }}</div>
+                        <div class="text-muted small">Batch: {{ b.batch_number }}</div>
+                    </div>
+                    <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill px-3 py-2">{{ b.expiry_date }}</span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted px-4 py-4 text-center">No expiring batches soon.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

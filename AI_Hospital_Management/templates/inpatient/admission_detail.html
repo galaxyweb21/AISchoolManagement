@@ -1,0 +1,58 @@
+{% extends "layouts/base.html" %}
+{% block title %}Admission — {{ admission.patient.full_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">{{ admission.patient.full_name }}</h1>
+        <p class="page-header__subtitle">MRN {{ admission.patient.mrn }} · {{ admission.bed }}</p>
+    </div>
+    <div class="page-header__actions">
+        {% if admission.is_active %}
+        <a href="{% url 'inpatient:admission_discharge' admission.pk %}" class="btn btn-outline-danger btn-sm">Discharge</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Admission Details</h5>
+                <dl class="row mb-0">
+                    <dt class="col-5">Status</dt><dd class="col-7">{{ admission.get_status_display }}</dd>
+                    <dt class="col-5">Type</dt><dd class="col-7">{{ admission.get_admission_type_display }}</dd>
+                    <dt class="col-5">Admitting doctor</dt><dd class="col-7">{{ admission.admitting_doctor|default:"—" }}</dd>
+                    <dt class="col-5">Admitted at</dt><dd class="col-7">{{ admission.admitted_at|date:"d M Y H:i" }}</dd>
+                    <dt class="col-5">Expected discharge</dt><dd class="col-7">{{ admission.expected_discharge_date|default:"—" }}</dd>
+                    <dt class="col-5">Length of stay</dt><dd class="col-7">{{ admission.length_of_stay_days }} day{{ admission.length_of_stay_days|pluralize }}</dd>
+                    <dt class="col-5">Reason</dt><dd class="col-7">{{ admission.reason|default:"—" }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Bed Transfers</h5>
+                <ul class="list-unstyled mb-0">
+                {% for t in admission.transfers.all %}
+                    <li class="mb-2">{{ t.transferred_at|date:"d M H:i" }}: {{ t.from_bed }} → {{ t.to_bed }}</li>
+                {% empty %}
+                    <li class="text-muted">No transfers recorded.</li>
+                {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% if admission.discharge_summary %}
+        <div class="card mt-3">
+            <div class="card-body">
+                <h5 class="card-title">Discharge Summary</h5>
+                <p><strong>Condition:</strong> {{ admission.discharge_summary.condition_on_discharge|default:"—" }}</p>
+                <p>{{ admission.discharge_summary.diagnosis_summary|linebreaksbr }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

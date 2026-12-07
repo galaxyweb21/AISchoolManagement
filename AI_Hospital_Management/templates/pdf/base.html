@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: Helvetica, Arial, sans-serif;
+            color: #111;
+            font-size: 11px;
+            line-height: 1.4;
+        }
+        .header {
+            border-bottom: 3px solid #1d4ed8;
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+        }
+        .brand { font-size: 20px; font-weight: bold; color: #1d4ed8; }
+        .doc-title { text-align: right; font-size: 14px; font-weight: bold; }
+        .meta-table { width: 100%; margin-bottom: 15px; border-collapse: collapse; }
+        .meta-table td {
+            border: 1px solid #d1d5db;
+            padding: 8px;
+            vertical-align: top;
+        }
+        .meta-table h4 {
+            margin: 0 0 4px 0;
+            font-size: 9px;
+            text-transform: uppercase;
+            color: #6b7280;
+        }
+        h2.section {
+            font-size: 12px;
+            color: #1d4ed8;
+            border-bottom: 1px solid #1d4ed8;
+            padding-bottom: 3px;
+            margin-top: 18px;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+        table.data {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 4px;
+        }
+        table.data th, table.data td {
+            padding: 6px;
+            border-bottom: 1px solid #e5e7eb;
+            text-align: left;
+            font-size: 10px;
+        }
+        table.data th { background-color: #f3f4f6; font-weight: bold; }
+        .right { text-align: right; }
+        .totals-table { width: 45%; margin-left: 55%; margin-top: 12px; }
+        .totals-table td { padding: 3px 0; border: none; }
+        .totals-table .grand {
+            border-top: 2px solid #1d4ed8;
+            font-size: 13px;
+            font-weight: bold;
+            color: #1d4ed8;
+        }
+        .muted { color: #6b7280; font-size: 9px; }
+        .signature-table { width: 100%; margin-top: 40px; border-collapse: collapse; }
+        .signature-table td {
+            border-top: 1px solid #111;
+            text-align: center;
+            padding-top: 4px;
+            font-size: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <table width="100%" style="border-collapse: collapse;">
+            <tr>
+                <td><div class="brand">AI Hospital Management</div></td>
+                <td class="doc-title">{% block doc_title %}{% endblock %}</td>
+            </tr>
+        </table>
+    </div>
+
+    {% block content %}{% endblock %}
+
+    <div class="muted" style="text-align:center; margin-top:30px;">
+        {% block footer_text %}Generated on {% now "F d, Y H:i" %}{% endblock %}
+    </div>
+</body>
+</html>

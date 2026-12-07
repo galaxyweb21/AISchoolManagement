@@ -1,0 +1,179 @@
+<!-- templates/accounts/staff_list.html -->
+{% extends "layouts/base.html" %}
+{% block title %}Staff Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0"><i class="bi bi-person-badge"></i> Staff Directory</h3>
+    <a href="{% url 'accounts:register_staff' %}" class="btn btn-primary">
+        <i class="bi bi-person-plus"></i> Add Staff Member
+    </a>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white pb-3 pt-3">
+        <form method="get" class="row g-2 align-items-center" id="filterForm">
+            <!-- Search Input -->
+            <div class="col-md-5">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" name="q" id="searchInput" class="form-control border-start-0 ps-0" placeholder="Search by name, email, or ID..." value="{{ current_q }}" autocomplete="off">
+                </div>
+            </div>
+
+            <!-- Role Dropdown (Auto-submits on change) -->
+            <div class="col-md-3">
+                <select name="role" id="roleSelect" class="form-select">
+                    <option value="">All Roles</option>
+                    <option value="DOCTOR" {% if current_role == 'DOCTOR' %}selected{% endif %}>Doctor</option>
+                    <option value="NURSE" {% if current_role == 'NURSE' %}selected{% endif %}>Nurse</option>
+                    <option value="PHARMACIST" {% if current_role == 'PHARMACIST' %}selected{% endif %}>Pharmacist</option>
+                    <option value="RECEPTIONIST" {% if current_role == 'RECEPTIONIST' %}selected{% endif %}>Receptionist</option>
+                    <option value="LAB_TECH" {% if current_role == 'LAB_TECH' %}selected{% endif %}>Lab Technician</option>
+                    <option value="ADMIN" {% if current_role == 'ADMIN' %}selected{% endif %}>Admin</option>
+                </select>
+            </div>
+
+            <!-- Filter Button -->
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-funnel"></i> Filter
+                </button>
+            </div>
+
+            <!-- Clear Button -->
+            <div class="col-md-2">
+                <a href="{% url 'accounts:staff_list' %}" class="btn btn-light border w-100 text-muted" title="Clear Filters">
+                    <i class="bi bi-x-circle"></i> Clear
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Staff Member</th>
+                    <th>Role</th>
+                    <th>Contact</th>
+                    <th>Qualifications</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in staff %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            {% if user.profile_picture %}
+                                <img src="{{ user.profile_picture.url }}" alt="Profile" class="rounded-circle me-3 shadow-sm" style="width: 42px; height: 42px; object-fit: cover;">
+                            {% else %}
+                                <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center me-3 fw-bold" style="width: 42px; height: 42px;">
+                                    {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+                                </div>
+                            {% endif %}
+                            <div>
+                                <div class="fw-bold">{{ user.get_full_name }}</div>
+                                <small class="text-muted">ID: {{ user.employee_id|default:"-" }}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge
+                            {% if user.role == 'DOCTOR' %}bg-success
+                            {% elif user.role == 'NURSE' %}bg-info text-dark
+                            {% elif user.role == 'ADMIN' %}bg-danger
+                            {% else %}bg-secondary{% endif %}">
+                            {{ user.get_role_display }}
+                        </span>
+                    </td>
+                    <td>
+                        <div>{{ user.email }}</div>
+                        <small class="text-muted">{{ user.phone }}</small>
+                    </td>
+                    <td>
+                        <small class="text-muted" title="{{ user.qualifications }}">{{ user.qualifications|truncatechars:30|default:"None" }}</small>
+                    </td>
+                    <td>
+                        {% if user.is_active %}
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-2 py-1"><i class="bi bi-check-circle-fill me-1"></i>Active</span>
+                        {% else %}
+                            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2 py-1"><i class="bi bi-x-circle-fill me-1"></i>Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{% url 'accounts:edit_staff' user.id %}" class="btn btn-sm btn-light border text-primary" title="Edit Staff Member">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+
+                        {% if user != request.user %}
+                        <form method="post" action="{% url 'accounts:toggle_staff_status' user.id %}" class="d-inline">
+                            {% csrf_token %}
+                            {% if user.is_active %}
+                                <button type="submit" class="btn btn-sm btn-light border text-danger" title="Deactivate Staff Member" onclick="return confirm('Are you sure you want to deactivate {{ user.get_full_name }}? They will no longer be able to log in.');">
+                                    <i class="bi bi-person-x"></i>
+                                </button>
+                            {% else %}
+                                <button type="submit" class="btn btn-sm btn-light border text-success" title="Activate Staff Member">
+                                    <i class="bi bi-person-check"></i>
+                                </button>
+                            {% endif %}
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-muted text-center py-5">
+                        <i class="bi bi-search fs-2 d-block mb-2 text-black-50"></i>
+                        <p class="mb-0">No staff members found matching your search.</p>
+                        {% if current_q or current_role %}
+                            <a href="{% url 'accounts:staff_list' %}" class="btn btn-sm btn-outline-secondary mt-3">Clear Filters</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const roleSelect = document.getElementById('roleSelect');
+        const searchInput = document.getElementById('searchInput');
+
+        // 1. Automatically submit the form when the role dropdown changes
+        roleSelect.addEventListener('change', function() {
+            document.getElementById('filterForm').submit();
+        });
+
+        // 2. Optional: Submit form when pressing "Enter" inside the search input
+        searchInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('filterForm').submit();
+            }
+        });
+
+        // 3. Keep focus on the search input after page reload (so you can keep typing)
+        if (searchInput.value.length > 0) {
+            const val = searchInput.value;
+            searchInput.focus();
+            searchInput.setSelectionRange(val.length, val.length);
+        }
+    });
+</script>
+{% endblock %}
