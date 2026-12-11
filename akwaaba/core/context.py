@@ -25,6 +25,9 @@ def nav(request):
             continue
         url = reverse(f"{cfg.app}:{cfg.slug}_list")
         sections.setdefault(cfg.section, []).append({"title": cfg.plural, "icon": cfg.icon, "url": url, "active": request.path.startswith(url)})
+    if any(lv.get(m, 0) >= 1 for m in ("rooms", "events", "restaurant")):
+        url = reverse("pricelists:index")
+        sections.setdefault("Front Office", []).append({"title": "Price Lists", "icon": "bi-tags", "url": url, "active": request.path.startswith(url)})
     if lv.get("staff", 0) >= 1:
         url = reverse("accounts:roles")
         sections.setdefault("Administration", []).append({"title": "Roles & Permissions", "icon": "bi-key", "url": url, "active": request.path.startswith(url)})

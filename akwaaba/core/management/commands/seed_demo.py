@@ -32,6 +32,14 @@ class Command(BaseCommand):
     help = "Create demo data. Login: admin / admin12345"
 
     def handle(self, *a, **k):
+        from django.conf import settings
+        settings.SEEDING = True            # demo payments must not queue receipt emails to fake guests
+        try:
+            return self._seed()
+        finally:
+            settings.SEEDING = False
+
+    def _seed(self):
         random.seed(7)
         if Organization.objects.filter(slug="akwaaba-demo").exists():
             self.stdout.write("Demo already seeded (login: admin / admin12345).")

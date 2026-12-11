@@ -14,8 +14,8 @@
   <div>“{{ r.f.comment }}”</div><details class="mt-1"><summary class="small text-primary" style="cursor:pointer">AI reply draft</summary><div class="small text-muted mt-1">{{ r.reply }}</div></details></div></div>
 {% empty %}<div class="empty-state">No feedback yet.</div>{% endfor %}</div>
 {% endblock %}
-{% block scripts %}<script>
-const C = {{ chart|safe }};
+{% block scripts %}{{ chart|json_script:"chart-data" }}<script>
+const C = JSON.parse(document.getElementById("chart-data").textContent);
 mkChart('cMix',{type:'doughnut',data:{labels:C.labels,datasets:[{data:C.data,backgroundColor:['#10b981','#94a3b8','#f43f5e'],borderWidth:0}]},options:{cutout:'66%',plugins:{legend:{position:'bottom'}}}});
 mkChart('cTopic',{type:'bar',data:{labels:C.tl,datasets:[{data:C.td,backgroundColor:C.td.map(v=>v>=0?'#10b981':'#f43f5e'),borderRadius:6}]},options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{min:-1,max:1},y:{grid:{display:false}}}}});
 document.getElementById('go').onclick = async () => {

@@ -26,6 +26,14 @@ python manage.py test               # smoke tests for every page and workflow
   with a minimum fee, a cap, optional VIP exemption, front-desk "approve later check-out until HH:MM" and manager "waive fee". The fee is posted on the folio automatically and frozen at check-out.
 * **Discounts** (Finance → *Discounts*): percentage or fixed, start and expiry date, scope (rooms / events / restaurant / laundry / invoices / all), minimum spend or nights, usage limit, by code or automatic (the best one wins).
 
+## Receipts & price lists
+* **Receipts** are created the moment a payment succeeds – receipt number, PDF, email to the payer (when they have an address). Download any receipt from *Finance → Payments → Receipt*. The QR code on it opens a public page that confirms the receipt is genuine.
+* **Price lists** (*Front Office → Price Lists*): room rates, event venues and the restaurant menu – *View & print*, *Download PDF*, or *Email to a customer*. They always show current prices and note that tax is added at billing.
+
+### Public price-list page
+Turn it on in *Administration → Organization Profile* (“Public page where visitors request price lists by email”). The link is `SITE_URL/p/<your-organization-slug>/price-lists/` (set `SITE_URL` to your real address so the link and QR code are correct) – share it or print the QR code from *Front Office → Price Lists*.
+Anyone can submit it, so it is rate-limited (per address, IP and organization) and silently ignores bots; limits are constants at the top of `pricelists/public.py`. Behind a proxy set `TRUST_X_FORWARDED_FOR=1` so the IP limit sees real visitor addresses.
+
 ## Notifications & emails
 * The 🔔 bell (and *Notifications* inbox) alerts admin, manager and front desk when a check-out is **due soon** (default 2 h before), **time reached**, and **overdue** (hourly), plus finance (unpaid balance) and housekeeping (room to clean).
   A morning summary lists today's departures. Alerts also arrive by email for staff who have an address (switch off per user / per organization).
@@ -77,19 +85,45 @@ Then: `python manage.py migrate` → `python manage.py seed_demo` (optional demo
 `DATABASE_URL` (e.g. `postgres://user:pass@host:5432/db` or `mysql://…`) works too and takes priority – Render and Docker use it.
 The app avoids database-specific column types (no JSON columns), so it also runs on SQLite builds without the JSON extension. The test-suite passes on SQLite and PostgreSQL.
 
+## Email worker & media storage
+* **Email**: in production (`DEBUG=False`) emails are queued in the *Email Outbox* and sent by a worker: `python manage.py process_outbox --loop` (Render: the `akwaaba-mail-worker` service; Docker: the `worker` service).
+  Failed mail is retried with back-off (1, 2, 4 … minutes, max 6 h, 6 attempts); the `run_scheduled` cron also drains the outbox as a safety net. Set `EMAIL_DELIVERY=inline` to send during the request instead.
+* **Media**: uploads are only served to signed-in users of the same organization. For multi-server deployments use private S3 / S3-compatible storage:
+  `pip install -r requirements-s3.txt` and set `AWS_STORAGE_BUCKET_NAME` (+ `AWS_S3_REGION_NAME`, `AWS_S3_ENDPOINT_URL`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`). Images are then served through expiring signed URLs.
+  Existing files: copy `MEDIA_ROOT` into the bucket (`aws s3 sync media/ s3://BUCKET/`).
+
+## Multi-tenancy rules for developers
+* Every business model extends `core.models.TenantModel`. Inside a signed-in request `Model.objects` is already limited to the user's organization (`organization/tenant.py`); keep adding `organization=request.org` anyway – it is the first layer, the manager is the safety net.
+* Cross-organization work (cron jobs, workers, the scheduler tick) runs without a tenant context, or inside `with tenant.unscoped():`. Use `Model.unscoped` only when you truly need every organization's rows.
+* `core/tests_tenancy.py` sweeps every CRUD screen and every `<pk>` URL as a second organization – add new screens through the CRUD registry or the URL conf and they are covered automatically.
+
+## Security settings
+| Variable | Default | Meaning |
+|---|---|---|
+| `MFA_ENFORCE` | on when `DEBUG=False` | Force `MFA_REQUIRED_ROLES` (admin, manager, finance) and superusers to set up an authenticator app |
+| `MFA_ENABLED` | `True` | Master switch for the second-factor check |
+| `AXES_FAILURE_LIMIT` / `AXES_COOLOFF_MINUTES` | 5 / 15 | Login lockout per username + IP |
+| `TRUST_X_FORWARDED_FOR` | `False` | Set to 1 only behind a proxy you control (Render, nginx, ALB) |
+| `PASSWORD_MIN_LENGTH` | 12 | Minimum password length |
+
+Lost phone? An administrator opens *Staff & Roles → Reset 2-step* on that person; they re-enrol at next sign-in. If the only administrator is locked out, run
+`python manage.py shell -c "from django_otp.plugins.otp_totp.models import TOTPDevice as T; T.objects.filter(user__username='NAME').delete()"`.
+
 ## Updating an existing install
 Replace the project files, then: `pip install -r requirements.txt` → `python manage.py migrate` → (`DEBUG=False` only) `python manage.py collectstatic --no-input` →
 restart the server (Docker: `docker compose up --build`) → hard-refresh the browser (**Ctrl+F5**). The footer badge shows the running version
 (`v1.2.0` or later) – if it is older, the old files are still being served.
 
-## Languages (offline)
+## Languages & translations (offline, standard gettext)
 English · French · Arabic (full right-to-left layout) · Hausa · Twi · Ewe · Ga. Switch from the 🌐 menu (remembered per user and in a cookie; the browser language is used the first time).
-Translations are plain local files (`core/i18n_catalog.py`) applied by the server – **no internet, API or JavaScript needed**, so everything also works on an offline/LAN install
-(Bootstrap, icons, charts and fonts, including Arabic and Ewe/Twi letters, are bundled). Untranslated text simply stays in English.
+Translations are ordinary **gettext catalogs** – `locale/<lang>/LC_MESSAGES/django.po` (edit) → `django.mo` (compiled, committed) – applied by the server, so there is **no internet, API or JavaScript needed**
+and everything also works on an offline/LAN install. Untranslated text simply stays in English. The English text is the key, so any translator tool works (Poedit, Weblate, Crowdin, a text editor).
 * French, Arabic and Hausa cover the full UI chrome; **Twi and Ewe are partial drafts, Ga is a starter** – please have native speakers review them.
-* **Administration → Languages** lets admins fix or add any translation (saved per organization, instant), see progress, export / import JSON for translators.
-* `python manage.py i18n_scan [--write]` lists screen text that has no translation yet and registers it in the editor.
-* Adding a language: add a column to `ORDER`/`ROWS` in `core/i18n_catalog.py` and a row to `LANGS` in `core/i18n.py`.
+* **Edit a language:** change `locale/fr/LC_MESSAGES/django.po`, then run `python manage.py i18n_compile` (pure Python – no GNU gettext needed, so it works on Windows) and restart. `i18n_compile --check` is run in CI.
+* **Administration → Languages** lets admins fix or add any translation *for their own organization* (instant, stored in the database on top of the catalogs), see progress, and export / import **.po or JSON** for translators.
+* **New strings:** `python manage.py i18n_scan --write` finds screen text that isn't in the catalog yet and adds it (empty) to `locale/django.pot` and every `.po`; translate, then compile.
+* **For developers:** existing templates keep plain English and are translated as pages are sent. In new code you may also use Django's standard `{% load i18n %}{% trans "…" %}` / `gettext()` – the same catalogs serve them in the request's language.
+* **Adding a language:** add it to `LANGS` in `core/i18n.py` and `LANGUAGES` in settings, copy `locale/django.pot` to `locale/<code>/LC_MESSAGES/django.po` (set the `Language` and `Plural-Forms` headers), then `i18n_compile`.
 
 ## Roles & access control
 Seven roles, 17 permission modules, three levels per module: **none** (hidden) · **view** (read-only) · **manage** (create/edit/run actions).

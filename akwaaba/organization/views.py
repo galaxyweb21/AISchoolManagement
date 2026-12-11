@@ -5,7 +5,7 @@ from .models import Department, Organization
 CFGS = [
     register(Crud(model=Organization, slug="profile", app="organization", title="Organization", plural="Organization Profile",
                   icon="bi-building-gear", section="Administration", allow_create=False, allow_delete=False,
-                  fields=["name", "email", "phone", "address", "city", "country", "currency", "tax_rate", "email_clients", "email_staff", "checkout_reminder_minutes"],
+                  fields=["name", "email", "phone", "address", "city", "country", "currency", "tax_rate", "email_clients", "email_staff", "public_price_lists", "checkout_reminder_minutes"],
                   columns=["name", "email", "city", "currency", "tax_rate", "plan"],
                   queryset=lambda r: Organization.objects.filter(pk=r.org.pk))),
     register(Crud(model=Department, slug="departments", app="organization", title="Department", plural="Departments",

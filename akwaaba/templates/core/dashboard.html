@@ -31,8 +31,8 @@
   {% if perm.staff >= 1 %}<a href="{% url 'accounts:roles' %}" class="small">Roles &amp; permissions</a>{% endif %}</div>
   <div class="p-3 d-flex flex-wrap gap-2">{% for label, lvl in access %}<span class="badge badge-soft {% if lvl >= 2 %}bg-success-subtle text-success-emphasis{% else %}bg-primary-subtle text-primary-emphasis{% endif %}"><i class="bi {% if lvl >= 2 %}bi-pencil-square{% else %}bi-eye{% endif %}"></i> <span>{{ label }}</span> · <span>{% if lvl >= 2 %}Manage{% else %}View{% endif %}</span></span>{% empty %}<span class="text-muted">No modules assigned yet – ask an administrator.</span>{% endfor %}</div></div>
 {% endblock %}
-{% block scripts %}<script>
-const D = {{ charts|safe }}, grid = {color:'rgba(148,163,184,.15)'};
+{% block scripts %}{{ charts|json_script:"charts-data" }}<script>
+const D = JSON.parse(document.getElementById("charts-data").textContent), grid = {color:'rgba(148,163,184,.15)'};
 if (D.revenue) mkChart('cRevenue',{type:'bar',data:{labels:D.revenue.labels,datasets:[{data:D.revenue.data,backgroundColor:grad('cRevenue','#6d5dfc','#06b6d4'),borderRadius:8}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid},x:{grid:{display:false}}}}});
 if (D.forecast) mkChart('cForecast',{type:'line',data:{labels:D.forecast.labels,datasets:[
  {label:'High',data:D.forecast.high,borderWidth:0,pointRadius:0,fill:'+1',backgroundColor:'rgba(79,70,229,.12)'},{label:'Low',data:D.forecast.low,borderWidth:0,pointRadius:0,fill:false},

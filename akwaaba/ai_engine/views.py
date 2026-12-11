@@ -4,6 +4,7 @@ from datetime import date
 from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.permissions import can, require
@@ -53,7 +54,7 @@ def revenue(request):
     for s in segs:
         mix[s["segment"]] = mix.get(s["segment"], 0) + 1
     return render(request, "ai_engine/revenue.html", {"fc": fc[:14], "pricing": pricing, "room_types": rts, "rt": rt, "risky": risky, "segments": segs[:8],
-                                                      "chart": json.dumps(chart), "seg_chart": json.dumps({"labels": list(mix), "data": list(mix.values())}),
+                                                      "chart": chart, "seg_chart": {"labels": list(mix), "data": list(mix.values())},
                                                       "avg_fc": round(sum(f["forecast"] for f in fc) / len(fc), 1) if fc else 0})
 
 
@@ -89,8 +90,8 @@ def sentiment(request):
     for f in qs[:10]:
         recent.append({"f": f, "reply": nlp.draft_reply(f.sentiment_label or "neutral", [t for t in f.topics.split(", ") if t], f.guest.first_name if f.guest else "Guest")})
     return render(request, "ai_engine/sentiment.html", {"counts": counts, "topics": topics, "recent": recent, "can_rerun": can(request.user, "ai_guest", "manage"),
-                                                        "chart": json.dumps({"labels": list(counts), "data": list(counts.values()),
-                                                                             "tl": [t["topic"].title() for t in topics], "td": [t["avg"] for t in topics]}),
+                                                        "chart": {"labels": list(counts), "data": list(counts.values()),
+                                                                             "tl": [t["topic"].title() for t in topics], "td": [t["avg"] for t in topics]},
                                                         "avg": round(sum(f.sentiment_score for f in qs) / qs.count(), 2) if qs.count() else 0})
 
 
@@ -115,9 +116,15 @@ def reanalyze(request):
 @require("ai_events", "view")
 def event_planner(request):
     from event.models import Event
-    events = Event.objects.filter(organization=request.org).exclude(status__in=("cancelled", "completed")).select_related("venue").order_by("start")
-    ev = next((e for e in events if str(e.pk) == request.GET.get("event")), events.first())
-    return render(request, "ai_engine/event_planner.html", {"events": events, "ev": ev, "plan": planner.plan_event(ev) if ev else None})
+    today = timezone.localdate()
+    events = list(Event.objects.filter(organization=request.org).exclude(status="cancelled").select_related("venue").order_by("start"))
+    upcoming = [e for e in events if e.status != "completed" and e.end.date() >= today]
+    past = [e for e in events if e not in upcoming]
+    wanted = request.GET.get("event", "")
+    ev = next((e for e in events if str(e.pk) == wanted), None) or (upcoming or past or [None])[0]
+    return render(request, "ai_engine/event_planner.html", {
+        "upcoming": upcoming, "past": past, "has_events": bool(events), "ev": ev,
+        "plan": planner.plan_event(ev) if ev else None})
 
 
 @require("ai_center", "view")

@@ -1,11 +1,12 @@
 import json
-from accounts.permissions import can, link_if, require
+from accounts.permissions import require
 from datetime import date
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, JsonResponse
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -17,7 +18,6 @@ from xhtml2pdf import pisa
 from core.crud import Crud, fail, inline, kpi, ok, register
 
 from . import paystack
-from hospitality import selectors
 
 from . import services as bs
 from .models import Discount, Invoice, InvoiceItem, LateCheckoutPolicy, LateCheckoutTier, Payment
@@ -45,13 +45,14 @@ def _owing_invoice_choices(qs, org, instance):
     # Exclude paid, void, and draft invoices, and ensure there's an actual balance
     return qs.exclude(status__in=["paid", "void", "draft"]).filter(
         Q(status__in=["sent", "partially_paid", "overdue"])
-    ).order_by("-issue_date")
+    ).filter(Q(reservation__isnull=True) | Q(reservation__status__in=["pending", "confirmed", "checked_in"])).order_by("-issue_date")
 
 
 PAY = register(Crud(model=Payment, slug="payments", app="billing", title="Payment", plural="Payments", icon="bi-credit-card-2-front",
                     section="Finance", fields=["invoice", "amount", "method", "payer_phone", "reference", "paid_at"], hidden_fields=["invoice"],
                     sections=[("Payment", ["invoice", "amount"]), ("How was it paid? (cash · mobile money · POS · bank)", ["method", "payer_phone", "reference", "paid_at"])],
-                    columns=["reference", "invoice", "amount", "method", "channel", "status", "paid_at"], search=["reference", "invoice__number", "invoice__customer_name", "payer_phone"],
+                    columns=["receipt_no", "reference", "invoice", "amount", "method", "channel", "status", "paid_at"], search=["receipt_no", "reference", "invoice__number", "invoice__customer_name", "payer_phone"],
+                    actions=[{"label": "Receipt", "url_name": "receipt_pdf", "icon": "bi-receipt-cutoff", "method": "get", "color": "success", "when": lambda p: p.status == "success"}],
                     filters=["method", "status"], select_related=["invoice"], order_by="-created_at",
                     choice_filters={"invoice": _owing_invoice_choices})) # <--- Changed this line
 
@@ -146,6 +147,30 @@ def invoice_pdf(request, pk):
 
 
 @login_required
+@require("billing", "view")
+def receipt_pdf(request, pk):
+    from .pdf import receipt_pdf_bytes
+    p = get_object_or_404(Payment.objects.select_related("invoice"), pk=pk, organization=request.org, status="success")
+    resp = HttpResponse(receipt_pdf_bytes(p), content_type="application/pdf")
+    resp["Content-Disposition"] = f'inline; filename="{p.receipt_no or p.reference}.pdf"'
+    return resp
+
+
+def receipt_verify(request, token):
+    """Public page behind the receipt's QR code: confirms a receipt is genuine without exposing customer details."""
+    from django.core import signing
+    from django.http import Http404
+
+    from .pdf import RECEIPT_SALT
+    try:
+        pk = signing.loads(token, salt=RECEIPT_SALT)
+    except signing.BadSignature:
+        raise Http404
+    p = get_object_or_404(Payment.objects.select_related("invoice", "organization"), pk=pk, status="success")
+    return render(request, "billing/receipt_verify.html", {"p": p, "org": p.organization})
+
+
+@login_required
 @require_POST
 @require("billing", "manage")
 def pay_online(request, pk):
@@ -175,8 +200,15 @@ def email_invoice(request, pk):
 
 
 def _settle(p, success, raw=""):
-    if p.status != "pending":
-        return
+    """Settle a pending payment exactly once, even if the callback and the webhook arrive together."""
+    with transaction.atomic():
+        p = Payment.objects.select_for_update().get(pk=p.pk)
+        if p.status != "pending":
+            return
+        _apply_settlement(p, success, raw)
+
+
+def _apply_settlement(p, success, raw):
     p.status = "success" if success else "failed"
     p.paid_at = timezone.now() if success else None
     p.gateway_response = raw[:2000]
@@ -192,6 +224,8 @@ def _settle(p, success, raw=""):
 @login_required
 @require("billing", "manage")
 def paystack_demo(request, reference):
+    if not settings.PAYSTACK_DEMO_MODE:
+        return HttpResponse(status=404)
     p = get_object_or_404(Payment, reference=reference, organization=request.org)
     if request.method == "POST":
         _settle(p, request.POST.get("outcome") == "success", "demo checkout")

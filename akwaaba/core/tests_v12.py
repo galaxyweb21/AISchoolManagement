@@ -11,9 +11,8 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import User
 from billing import services as bs
-from billing.models import Discount, Invoice, InvoiceItem, Payment
+from billing.models import Discount, Invoice, Payment
 from hospitality.models import Guest, Reservation
 from hotels.models import Hotel, Room, RoomType
 from notifications import mail as nmail, services as nsvc
@@ -451,6 +450,8 @@ class OfflineEmailTests(Base):
             r = post_json(self.client, reverse("hospitality:api_submit"), body)
             self.assertTrue(r.json()["ok"], r.content)                                                  # the booking itself is unaffected
         rec = EmailLog.objects.get(kind="booking"); self.assertEqual((rec.status, rec.attempts), ("failed", 1)); self.assertIn("unreachable", rec.error)
+        self.assertEqual(nmail.retry_failed(), 0)                                                      # still backing off
+        EmailLog.objects.filter(pk=rec.pk).update(next_attempt_at=None)                                # …time passes
         djmail.outbox.clear()
         self.assertEqual(nmail.retry_failed(), 1)                                                      # internet is back
         rec.refresh_from_db(); self.assertEqual(rec.status, "sent"); self.assertIsNotNone(rec.sent_at); self.assertEqual(len(djmail.outbox), 1); self.assertTrue(djmail.outbox[0].attachments)

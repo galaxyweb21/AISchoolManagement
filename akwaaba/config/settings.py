@@ -1,5 +1,6 @@
 """Akwaaba – AI Event & Hotel Management. Twelve-factor settings (env driven)."""
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -25,8 +26,8 @@ def env_list(key, default=""):
 
 DEBUG = env_bool("DEBUG", True)
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-change-me")
-if not DEBUG and SECRET_KEY.startswith("dev-"):
-    raise ImproperlyConfigured("Set a strong SECRET_KEY when DEBUG is off.")
+if not DEBUG and (SECRET_KEY.startswith("dev-") or len(SECRET_KEY) < 32):
+    raise ImproperlyConfigured("Set a strong SECRET_KEY (32+ characters) when DEBUG is off.")
 
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
@@ -40,8 +41,8 @@ INSTALLED_APPS = [
     "django.contrib.sessions", "django.contrib.messages", "whitenoise.runserver_nostatic",
     "django.contrib.staticfiles", "django.contrib.humanize",
     # Akwaaba apps
-    "core", "accounts", "organization", "hotels", "hospitality", "event", "billing",
-    "inventory", "housekeeping", "laundry", "restaurant", "reports", "audit", "ai_engine", "notifications",
+    "axes", "django_otp", "django_otp.plugins.otp_totp", "django_otp.plugins.otp_static", "core", "accounts", "organization", "hotels", "hospitality", "event", "billing",
+    "inventory", "housekeeping", "laundry", "restaurant", "reports", "pricelists", "audit", "ai_engine", "notifications",
 ]
 
 MIDDLEWARE = [
@@ -56,6 +57,8 @@ MIDDLEWARE = [
     "organization.middleware.TenantMiddleware",
     "core.i18n.LanguageMiddleware",
     "audit.middleware.AuditContextMiddleware",
+    "accounts.mfa.MFAMiddleware",
+    "axes.middleware.AxesMiddleware",          # must be last
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -109,9 +112,31 @@ def _database():
 
 DATABASES = {"default": _database()}
 
+# ---- Two-step verification (TOTP) ------------------------------------------
+# Enrolled users are always challenged. MFA_ENFORCE additionally forces the roles below to enrol (on by default in production).
+MFA_ENABLED = env_bool("MFA_ENABLED", True)
+MFA_ENFORCE = env_bool("MFA_ENFORCE", not DEBUG and "test" not in sys.argv)
+MFA_REQUIRED_ROLES = env_list("MFA_REQUIRED_ROLES", "admin,manager,finance")
+OTP_TOTP_ISSUER = os.environ.get("OTP_TOTP_ISSUER", "Akwaaba AI")
+
+# ---- Login protection (django-axes) -----------------------------------------
+# Lock a username + IP pair after repeated failures; unlocks after the cool-off. Disabled under `manage.py test`
+# (tests log in without a request); the lockout itself is covered by core.tests_security.
+import sys as _sys  # noqa: E402
+from datetime import timedelta  # noqa: E402
+AUTHENTICATION_BACKENDS = ["axes.backends.AxesStandaloneBackend", "django.contrib.auth.backends.ModelBackend"]
+AXES_ENABLED = env_bool("AXES_ENABLED", "test" not in _sys.argv)
+AXES_FAILURE_LIMIT = int(os.environ.get("AXES_FAILURE_LIMIT", 5))
+AXES_COOLOFF_TIME = timedelta(minutes=int(os.environ.get("AXES_COOLOFF_MINUTES", 15)))
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
+AXES_RESET_ON_SUCCESS = True
+AXES_LOCKOUT_TEMPLATE = "registration/locked.html"
+AXES_IPWARE_PROXY_COUNT = 1 if env_bool("TRUST_X_FORWARDED_FOR", False) else None
+AXES_IPWARE_META_PRECEDENCE_ORDER = ("HTTP_X_FORWARDED_FOR", "REMOTE_ADDR") if env_bool("TRUST_X_FORWARDED_FOR", False) else ("REMOTE_ADDR",)
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": int(os.environ.get("PASSWORD_MIN_LENGTH", 12))}},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
@@ -119,7 +144,16 @@ AUTH_PASSWORD_VALIDATORS = [
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = os.environ.get("TIME_ZONE", "Africa/Accra")
 USE_I18N = True
-LANGUAGES = [("en", "English"), ("fr", "French"), ("ar", "Arabic")]   # Django-shipped catalogs; others are handled by core.i18n
+LANGUAGES = [("en", "English"), ("fr", "French"), ("ar", "Arabic"), ("ha", "Hausa"), ("tw", "Twi"), ("ee", "Ewe"), ("gaa", "Ga")]
+LOCALE_PATHS = [BASE_DIR / "locale"]          # gettext catalogs: locale/<lang>/LC_MESSAGES/django.po → .mo  (see README → Translations)
+_EXTRA_LANG_INFO = {                           # languages Django doesn't know natively
+    "ha": {"bidi": False, "code": "ha", "name": "Hausa", "name_local": "Hausa"},
+    "tw": {"bidi": False, "code": "tw", "name": "Twi", "name_local": "Twi"},
+    "ee": {"bidi": False, "code": "ee", "name": "Ewe", "name_local": "Eʋegbe"},
+    "gaa": {"bidi": False, "code": "gaa", "name": "Ga", "name_local": "Gã"},
+}
+from django.conf import locale as _dj_locale  # noqa: E402
+_dj_locale.LANG_INFO.update(_EXTRA_LANG_INFO)      # Django has no EXTRA_LANG_INFO setting; registering here lets get_language_info() know them
 USE_TZ = True
 
 STATIC_URL = "/static/"
@@ -127,10 +161,16 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
+USE_S3_MEDIA = bool(os.environ.get("AWS_STORAGE_BUCKET_NAME"))
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
+if USE_S3_MEDIA:       # pip install -r requirements-s3.txt ; private bucket, files are served through expiring signed URLs
+    STORAGES["default"] = {"BACKEND": "storages.backends.s3.S3Storage", "OPTIONS": {
+        "bucket_name": os.environ["AWS_STORAGE_BUCKET_NAME"], "region_name": os.environ.get("AWS_S3_REGION_NAME") or None,
+        "endpoint_url": os.environ.get("AWS_S3_ENDPOINT_URL") or None, "default_acl": None, "querystring_auth": True,
+        "querystring_expire": int(os.environ.get("AWS_QUERYSTRING_EXPIRE", 3600)), "file_overwrite": False}}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # ---- Production hardening -------------------------------------------------
@@ -141,6 +181,13 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", 31536000))
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_HSTS_PRELOAD = env_bool("SECURE_HSTS_PRELOAD", False)
+    SECURE_REFERRER_POLICY = "same-origin"
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_AGE = int(os.environ.get("SESSION_COOKIE_AGE", 60 * 60 * 12))
+
+# Set TRUST_X_FORWARDED_FOR=1 only when running behind a proxy that appends the client IP (Render, nginx, ALB).
+TRUST_X_FORWARDED_FOR = env_bool("TRUST_X_FORWARDED_FOR", False)
 
 LOGGING = {
     "version": 1, "disable_existing_loggers": False,
@@ -155,6 +202,9 @@ PAYSTACK_SECRET_KEY = os.environ.get("PAYSTACK_SECRET_KEY", "")
 PAYSTACK_PUBLIC_KEY = os.environ.get("PAYSTACK_PUBLIC_KEY", "")
 PAYSTACK_BASE_URL = "https://api.paystack.co"
 PAYSTACK_DEMO_MODE = env_bool("PAYSTACK_DEMO_MODE", not PAYSTACK_SECRET_KEY)
+if PAYSTACK_DEMO_MODE and not DEBUG and not os.environ.get("ALLOW_PAYSTACK_DEMO_IN_PRODUCTION"):
+    # The demo checkout lets staff mark any payment "successful" without money moving – never allow it on a live site by accident.
+    raise ImproperlyConfigured("PAYSTACK_DEMO_MODE is on with DEBUG off. Set PAYSTACK_SECRET_KEY (or ALLOW_PAYSTACK_DEMO_IN_PRODUCTION=1 for a staging demo).")
 PAYSTACK_CURRENCY = os.environ.get("PAYSTACK_CURRENCY", "GHS")
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000")
 
@@ -200,5 +250,8 @@ EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND") or (
     "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST
     else "django.core.mail.backends.console.EmailBackend"
 )
-EMAIL_ASYNC = env_bool("EMAIL_ASYNC", not TESTING)
+# How queued emails leave the outbox:
+#   inline – sent during the request (tests, local development)
+#   worker – only stored; sent by `python manage.py process_outbox --loop` (or the scheduler cron) with retries + back-off
+EMAIL_DELIVERY = os.environ.get("EMAIL_DELIVERY") or ("inline" if (TESTING or DEBUG) else "worker")
 EMAIL_MAX_ATTEMPTS = 6

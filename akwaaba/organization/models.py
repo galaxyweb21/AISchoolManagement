@@ -18,6 +18,7 @@ class Organization(TimeStamped):
     plan = models.CharField(max_length=20, choices=PLANS, default="trial")
     email_clients = models.BooleanField("Email guests (booking, check-in, check-out, invoices)", default=True)
     email_staff = models.BooleanField("Email staff alerts (check-out due, etc.)", default=True)
+    public_price_lists = models.BooleanField("Public page where visitors request price lists by email", default=False)
     checkout_reminder_minutes = models.PositiveSmallIntegerField("Remind before check-out time (minutes)", default=120)
     is_active = models.BooleanField(default=True)
 

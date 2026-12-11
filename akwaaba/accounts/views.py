@@ -11,6 +11,7 @@ from django.contrib.auth.decorators import login_required
 from core.crud import Crud, kpi, register
 
 from .permissions import DEFAULTS, LEVELS, LEVEL_NAMES, MODULE_MAX, MODULES, ROLE_INFO, ROLE_ORDER, require, can
+from .mfa import has_mfa
 from .forms import RegisterForm, StyledPasswordChangeForm, UserForm, ProfileForm
 from .models import User
 
@@ -19,6 +20,7 @@ def staff_actions():
     return [
         # Use the direct URL name, the CRUD system auto-namespaces it
         {"label": "View Profile", "url_name": "view_profile", "icon": "bi-person-badge", "method": "get", "color": "info"},
+        {"label": "Reset 2-step", "url_name": "mfa_reset", "icon": "bi-shield-x", "color": "warning", "when": has_mfa},
     ]
 
 

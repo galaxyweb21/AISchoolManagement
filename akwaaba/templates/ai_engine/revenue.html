@@ -18,8 +18,8 @@
     <div class="row g-0"><div class="col-5 p-3" style="height:200px"><canvas id="cSeg"></canvas></div><div class="col-7"><table class="table table-sm"><tbody>{% for s in segments %}<tr><td>{{ s.guest }}</td><td><span class="badge badge-soft bg-primary-subtle text-primary-emphasis">{{ s.segment }}</span></td><td class="text-end">GH₵{{ s.clv|floatformat:0 }}</td></tr>{% endfor %}</tbody></table></div></div></div></div>
 </div>
 {% endblock %}
-{% block scripts %}<script>
-const C = {{ chart|safe }}, S = {{ seg_chart|safe }};
+{% block scripts %}{{ chart|json_script:"chart-data" }}{{ seg_chart|json_script:"seg-chart-data" }}<script>
+const C = JSON.parse(document.getElementById("chart-data").textContent), S = JSON.parse(document.getElementById("seg-chart-data").textContent);
 mkChart('cFc',{type:'line',data:{labels:C.labels,datasets:[{label:'High',data:C.high,borderWidth:0,pointRadius:0,fill:'+1',backgroundColor:'rgba(79,70,229,.12)'},{label:'Low',data:C.low,borderWidth:0,pointRadius:0},
  {label:'Forecast %',data:C.forecast,borderColor:'#4f46e5',borderWidth:2.5,tension:.35,pointRadius:2},{label:'On the books %',data:C.otb,borderColor:'#06b6d4',borderDash:[5,4],tension:.35,pointRadius:0}]},
  options:{plugins:{legend:{labels:{filter:i=>!['High','Low'].includes(i.text)}}},scales:{y:{min:0,max:100,grid:{color:'rgba(148,163,184,.15)'}},x:{grid:{display:false}}}}});

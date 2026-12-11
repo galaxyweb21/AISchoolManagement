@@ -1,0 +1,180 @@
+{% extends "base/base.html" %}
+{% block page_title %}School Management Reports{% endblock %}
+{% block content %}
+<div class="container-fluid py-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h2 class="mb-1">School Management Reports</h2>
+      <p class="text-muted mb-0">Evidence-backed executive reporting from authorized school records.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-secondary" href="{% url 'ai_engine:school_improvement_planner' %}"><i class="bi bi-bullseye"></i> Improvement planner</a>
+      <a class="btn btn-outline-secondary" href="{% url 'ai_engine:export_management_report_csv' %}">
+        <i class="bi bi-file-earmark-spreadsheet"></i> Export CSV
+      </a>
+      <a class="btn btn-primary" href="{% url 'ai_engine:export_management_report_pdf' %}">
+        <i class="bi bi-file-earmark-pdf"></i> Download PDF
+      </a>
+    </div>
+  </div>
+
+  {% if snapshot %}
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="card h-100"><div class="card-body">
+        <div class="text-muted small">School health indicator</div>
+        <div class="display-6 fw-bold">{{ snapshot.overall.score|default_if_none:"—" }}</div>
+        <div class="small">{{ snapshot.overall.status|default:"Insufficient data" }}</div>
+        <div class="text-muted small mt-1">{{ snapshot.overall.available_domains|default:0 }} available domains</div>
+      </div></div>
+    </div>
+    <div class="col-md-3"><div class="card h-100"><div class="card-body">
+      <div class="text-muted small">Open management actions</div>
+      <div class="display-6 fw-bold">{{ snapshot.action_summary.open }}</div>
+      <div class="small text-muted">Overdue: {{ snapshot.action_summary.overdue }}</div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card h-100"><div class="card-body">
+      <div class="text-muted small">Management alerts</div>
+      <div class="display-6 fw-bold">{{ snapshot.alerts|length }}</div>
+      <div class="small text-muted">Items requiring attention</div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card h-100"><div class="card-body">
+      <div class="text-muted small">Data coverage gaps</div>
+      <div class="display-6 fw-bold">{{ snapshot.data_gaps|length }}</div>
+      <div class="small text-muted">Restricted or unavailable domains</div>
+    </div></div></div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header bg-transparent"><strong>Performance domains</strong></div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Domain</th><th>Status</th><th>Indicator</th><th>Evidence</th><th>Source</th></tr></thead>
+        <tbody>
+        {% for item in snapshot.domains %}
+          <tr>
+            <td class="fw-semibold">{{ item.label }}</td>
+            <td>{{ item.status|title }}</td>
+            <td>{{ item.display }}</td>
+            <td class="small">{{ item.detail }}</td>
+            <td class="small text-muted">{{ item.source }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-muted text-center py-4">No report domains are available.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if snapshot.benchmarking.comparisons %}
+  <div class="card mb-4">
+    <div class="card-header bg-transparent"><strong>Performance comparisons</strong></div>
+    <div class="table-responsive"><table class="table align-middle mb-0">
+      <thead><tr><th>Area</th><th>Current</th><th>Previous</th><th>Change</th><th>Summary</th></tr></thead>
+      <tbody>{% for item in snapshot.benchmarking.comparisons %}
+        <tr><td>{{ item.label }}</td><td>{{ item.current_rate|default_if_none:"—" }}</td>
+        <td>{{ item.previous_rate|default_if_none:"—" }}</td>
+        <td>{% if item.change_percentage_points != None %}{{ item.change_percentage_points }} pp{% else %}—{% endif %}</td>
+        <td class="small">{{ item.summary }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </div>
+  {% endif %}
+
+  <div class="card mb-4">
+    <div class="card-header bg-transparent"><strong>Management attention items</strong></div>
+    <div class="card-body">
+      {% for alert in snapshot.alerts %}
+        <div class="border rounded p-3 mb-2">
+          <div class="small text-muted">{{ alert.area|title }} · {{ alert.severity|title }}</div>
+          {{ alert.message }}
+        </div>
+      {% empty %}
+        <p class="text-muted mb-0">No management attention items were identified for this reporting period.</p>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+    <div class="alert alert-warning">A live report preview could not be generated. You can retry the export after checking the underlying records and permissions.</div>
+  {% endif %}
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="card h-100">
+        <div class="card-header bg-transparent"><strong>Schedule email reports</strong></div>
+        <div class="card-body">
+          <p class="text-muted small">Scheduled PDF reports are sent to the email address on your user account. Your current role permissions are checked again at delivery time.</p>
+          <form method="post" action="{% url 'ai_engine:create_management_report_schedule' %}">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label" for="cadence">Frequency</label>
+              <select class="form-select" id="cadence" name="cadence" required>
+                <option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="weekday">Weekly delivery day</label>
+              <select class="form-select" id="weekday" name="weekday">
+                <option value="0">Monday</option><option value="1">Tuesday</option>
+                <option value="2">Wednesday</option><option value="3">Thursday</option>
+                <option value="4">Friday</option><option value="5">Saturday</option>
+                <option value="6">Sunday</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="month_day">Monthly delivery day (1–28)</label>
+              <input class="form-control" id="month_day" name="month_day" type="number" min="1" max="28" value="1">
+            </div>
+            <button class="btn btn-primary" type="submit">Create schedule</button>
+          </form>
+          <div class="small text-muted mt-3">Delivery time: 9:00 AM in the configured application time zone. Celery Beat and a running Celery worker are required for automatic delivery.</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="card mb-4">
+        <div class="card-header bg-transparent"><strong>Your schedules</strong></div>
+        <div class="table-responsive"><table class="table align-middle mb-0">
+          <thead><tr><th>Frequency</th><th>Next delivery</th><th>Status</th><th></th></tr></thead>
+          <tbody>{% for schedule in schedules %}
+            <tr>
+              <td>{{ schedule.get_cadence_display }}{% if schedule.cadence == "WEEKLY" %} · {{ schedule.weekday_label }}{% else %} · Day {{ schedule.month_day }}{% endif %}</td>
+              <td>{{ schedule.next_run_at|date:"d M Y, H:i" }}</td>
+              <td>{% if schedule.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Paused</span>{% endif %}</td>
+              <td><form method="post" action="{% url 'ai_engine:toggle_management_report_schedule' schedule.id %}">{% csrf_token %}
+                <button class="btn btn-sm btn-outline-secondary" type="submit">{% if schedule.is_active %}Pause{% else %}Resume{% endif %}</button>
+              </form></td>
+            </tr>
+          {% empty %}<tr><td colspan="4" class="text-muted text-center py-3">No schedules created yet.</td></tr>{% endfor %}</tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="card-header bg-transparent"><strong>Recent scheduled deliveries</strong></div>
+        <div class="table-responsive"><table class="table align-middle mb-0">
+          <thead><tr><th>Date</th><th>Status</th><th>Recipient</th><th>Note</th></tr></thead>
+          <tbody>{% for run in report_runs %}
+            <tr><td>{{ run.generated_at|date:"d M Y, H:i" }}</td>
+              <td>{% if run.status == "SUCCESS" %}<span class="badge bg-success">Sent</span>{% else %}<span class="badge bg-danger">Failed</span>{% endif %}</td>
+              <td>{{ run.sent_to|default:"—" }}</td><td class="small">{{ run.error_message|default:"—" }}</td></tr>
+          {% empty %}<tr><td colspan="4" class="text-muted text-center py-3">No scheduled deliveries yet.</td></tr>{% endfor %}</tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  const cadence = document.getElementById("cadence");
+  const weekday = document.getElementById("weekday");
+  const monthDay = document.getElementById("month_day");
+  function updateScheduleFields() {
+    const weekly = cadence.value === "WEEKLY";
+    weekday.disabled = !weekly;
+    monthDay.disabled = weekly;
+  }
+  cadence.addEventListener("change", updateScheduleFields);
+  updateScheduleFields();
+})();
+</script>
+{% endblock %}

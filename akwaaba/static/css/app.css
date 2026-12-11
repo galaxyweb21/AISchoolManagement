@@ -336,3 +336,7 @@ body{color:var(--bs-body-color);background:var(--bg);letter-spacing:-.006em}
 .type-card:hover:not(.disabled){border-color:var(--brand2);box-shadow:0 12px 28px rgba(23,107,99,.11)}
 .type-card.selected{border-color:var(--brand2);box-shadow:0 0 0 3px rgba(59,155,141,.12)}
 @media(max-width:575px){.page-head h1{font-size:1.35rem}.page-guide{padding:.85rem;gap:.65rem}.page-guide p{font-size:.78rem}}
+
+/* Tall public pages (price-list request) on phones: let the page scroll, keep the card clear of the language button and footer */
+@media (max-width:600px){body.auth{padding:58px 0 12px;align-content:start;place-items:start center}.auth-footer{position:static;margin-top:14px}.auth-footer>*{flex-wrap:wrap;justify-content:center;gap:.35rem}}
+.planner-pick{min-width:260px;max-width:100%}@media(max-width:575px){.planner-pick{width:100%}}

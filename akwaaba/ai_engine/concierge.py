@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 import requests
 from django.conf import settings
-from django.db.models import F, Sum
+from django.db.models import F
 from django.utils import timezone
 
 log = logging.getLogger(__name__)

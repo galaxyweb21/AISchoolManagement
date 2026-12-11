@@ -5,7 +5,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
-from .models import Discount, Invoice, InvoiceItem, LateCheckoutPolicy, LateCheckoutTier, Payment, Q2
+from .models import Discount, Invoice, InvoiceItem, LateCheckoutPolicy, LateCheckoutTier, Payment
 
 PENNY = Decimal("0.01")
 
@@ -34,7 +34,10 @@ def find_discount(org, scope, amount, nights=0, code="", on=None):
 
 def redeem(discount):
     if discount:
-        Discount.objects.filter(pk=discount.pk).update(used_count=discount.used_count + 1)
+        from django.db.models import F, Q
+        qs = Discount.objects.filter(pk=discount.pk)
+        # atomic increment; never past max_uses (0 / null = unlimited)
+        qs.filter(Q(max_uses__isnull=True) | Q(max_uses=0) | Q(used_count__lt=F("max_uses"))).update(used_count=F("used_count") + 1)
 
 
 # ------------------------------------------------------------------ folio

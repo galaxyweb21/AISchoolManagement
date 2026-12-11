@@ -16,13 +16,17 @@ class MenuCategory(TenantModel):
         return self.name
 
 
+def menu_image_path(instance, filename):
+    return f"menu/org_{instance.organization_id}/{filename}"
+
+
 class MenuItem(TenantModel):
     category = models.ForeignKey(MenuCategory, on_delete=models.PROTECT)
     name = models.CharField(max_length=120)
     description = models.CharField(max_length=255, blank=True)
     price = models.DecimalField(max_digits=10, decimal_places=2)
     cost = models.DecimalField("Food cost", max_digits=10, decimal_places=2, default=0)
-    image = models.ImageField("Photo", upload_to="menu/", blank=True)
+    image = models.ImageField("Photo", upload_to=menu_image_path, blank=True)
     emoji = models.CharField("Emoji (shown when there is no photo)", max_length=8, blank=True, default="🍽️")
     prep_minutes = models.PositiveSmallIntegerField(default=15)
     is_vegetarian = models.BooleanField(default=False)

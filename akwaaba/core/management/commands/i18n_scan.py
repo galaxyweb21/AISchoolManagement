@@ -1,18 +1,15 @@
 """Find UI strings that have no translation yet.
 
   python manage.py i18n_scan            # report per language
-  python manage.py i18n_scan --write    # also add them to core/i18n_extra.json so they appear in Administration → Languages
+  python manage.py i18n_scan --write    # also add them to locale/django.pot and every language's .po (empty), ready to translate
 Run it after `seed_demo` (it needs data to render pages as the demo admin).
 """
-import json
-
 from django.core.management.base import BaseCommand
 from django.test import Client
 from django.urls import reverse
 
-from core import i18n
+from core import i18n, locale_tools
 from core.crud import REGISTRY
-from core.i18n_catalog import CATALOG
 
 
 class Command(BaseCommand):
@@ -37,11 +34,11 @@ class Command(BaseCommand):
             r = c.get(u, HTTP_X_REQUESTED_WITH="XMLHttpRequest" if "/new/" in u else "")
             if r.status_code == 200:
                 found |= i18n.extract_strings(r.content.decode())
-        known = set(CATALOG)
+        known = set(i18n.master_strings())
         missing = sorted(s for s in found if s not in known and len(s) < 120 and not any(ch.isdigit() for ch in s))
-        self.stdout.write(f"{len(found)} strings on {len(urls)} pages; {len(missing)} not in the catalog yet")
+        self.stdout.write(f"{len(found)} strings on {len(urls)} pages; {len(missing)} not in the gettext catalog yet")
         for s in missing[:80]:
             self.stdout.write(f"  - {s}")
         if o["write"]:
-            i18n.EXTRA_PATH.write_text(json.dumps(sorted(set(missing) | set(json.loads(i18n.EXTRA_PATH.read_text()) if i18n.EXTRA_PATH.exists() else [])), ensure_ascii=False, indent=1), encoding="utf-8")
-            self.stdout.write(self.style.SUCCESS(f"Wrote {i18n.EXTRA_PATH.name}"))
+            n = locale_tools.add_strings(missing)
+            self.stdout.write(self.style.SUCCESS(f"Added {n} strings to locale/django.pot and every .po file – translate them, then run: python manage.py i18n_compile"))

@@ -1,7 +1,6 @@
 """Shared KPI maths used by the dashboard, reports and the AI engine."""
 from collections import Counter
 from datetime import date, timedelta
-from decimal import Decimal
 
 from django.db.models import Count, Sum
 from django.db.models.functions import TruncDate

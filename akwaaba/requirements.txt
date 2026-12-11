@@ -9,3 +9,7 @@ python-dotenv>=1.0
 Pillow>=10.3
 PyMySQL>=1.1          # only used when DB_ENGINE=mysql / DATABASE_URL=mysql://…
 cryptography>=42      # lets PyMySQL log in to MySQL 8 (caching_sha2_password)
+django-axes>=8.0
+django-otp>=1.5
+segno>=1.6
+polib>=1.2

@@ -1,12 +1,6 @@
-from django.contrib.auth.decorators import login_required
-from accounts.permissions import can, link_if, require
-from django.shortcuts import get_object_or_404
-from django.urls import reverse
-from django.utils import timezone
-from django.views.decorators.http import require_POST
-from datetime import timedelta, date
+from datetime import date
 
-from core.crud import Crud, fail, kpi, ok, register
+from core.crud import Crud, kpi, register
 
 from . import selectors
 from .models import Feedback, Guest, GuestRequest, Reservation

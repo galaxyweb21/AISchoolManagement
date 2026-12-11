@@ -1,7 +1,5 @@
-from datetime import date, timedelta
 
 from django.db.models import Count, Sum
-from django.db.models.functions import TruncDate
 
 from core.metrics import occupancy_series
 

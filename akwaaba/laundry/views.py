@@ -1,5 +1,5 @@
 from django.contrib.auth.decorators import login_required
-from accounts.permissions import can, link_if, require
+from accounts.permissions import link_if, require
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
 
@@ -49,7 +49,6 @@ def advance(request, pk):
 @require("laundry", "manage")
 def bill(request, pk):
     from django.urls import reverse
-    from accounts.permissions import link_if
     lo = get_object_or_404(LaundryOrder, pk=pk, organization=request.org)
     if lo.invoice_id or lo.price <= 0:
         return fail("This order is already billed or has no price.")

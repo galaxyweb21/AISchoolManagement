@@ -1,0 +1,77 @@
+{% extends 'base/base.html' %}
+{% block page_title %}{{ action.title }}{% endblock %}
+{% block content %}
+<style>
+.action-detail .panel{border:1px solid var(--bs-border-color);border-radius:16px;background:var(--bs-body-bg)}
+.action-detail .muted{color:var(--bs-secondary-color)}
+.action-detail .hero{background:linear-gradient(120deg,rgba(148,107,28,.12),rgba(44,122,109,.08));border:1px solid var(--bs-border-color);border-radius:18px;padding:1.25rem}
+.action-detail .timeline{border-left:2px solid var(--bs-border-color);margin-left:.45rem;padding-left:1.1rem}
+.action-detail .timeline-item{position:relative;padding-bottom:1.25rem}
+.action-detail .timeline-item:before{content:"";position:absolute;left:-1.48rem;top:.3rem;width:.65rem;height:.65rem;border-radius:50%;background:var(--eduai-signal,#2C7A6D);border:2px solid var(--bs-body-bg)}
+</style>
+<div class="container-fluid py-3 action-detail">
+  {% if messages %}{% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show border-0 shadow-sm" role="alert">{{ message }}<button class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>{% endfor %}{% endif %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'ai_engine:management_actions' %}"><i class="bi bi-arrow-left me-1"></i> Action register</a>
+    <span class="small muted">Created {{ action.created_at|date:'d M Y, H:i' }} · Updated {{ action.updated_at|date:'d M Y, H:i' }}</span>
+  </div>
+  <div class="hero mb-4">
+    <div class="d-flex flex-wrap justify-content-between gap-3">
+      <div><div class="small fw-semibold text-uppercase muted mb-1">{{ action.get_domain_display }} · {{ action.get_origin_display }}</div><h1 class="h3 fw-bold mb-2">{{ action.title }}</h1><p class="mb-0">{{ action.description }}</p></div>
+      <div class="text-md-end"><span class="badge text-bg-{% if action.priority == 'CRITICAL' %}danger{% elif action.priority == 'HIGH' %}warning{% elif action.priority == 'MEDIUM' %}primary{% else %}secondary{% endif %}">{{ action.get_priority_display }}</span><div class="mt-2 fw-semibold">{{ action.get_status_display }}</div></div>
+    </div>
+  </div>
+  <div class="row g-3">
+    <div class="col-12 col-xl-7">
+      <div class="panel p-3 p-lg-4 mb-3">
+        <h2 class="h6 fw-bold mb-3">Action evidence and measures</h2>
+        <div class="row g-3">
+          <div class="col-md-6"><div class="small muted mb-1">Assigned to</div><div class="fw-semibold">{{ action.assigned_to.get_full_name|default:action.assigned_to.username|default:'Unassigned' }}</div></div>
+          <div class="col-md-6"><div class="small muted mb-1">Due date</div><div class="fw-semibold">{% if action.due_date %}{{ action.due_date|date:'d M Y' }}{% else %}Not set{% endif %}</div></div>
+          <div class="col-md-6"><div class="small muted mb-1">Review date</div><div class="fw-semibold">{% if action.review_date %}{{ action.review_date|date:'d M Y' }}{% else %}Not set{% endif %}</div></div>
+          <div class="col-md-6"><div class="small muted mb-1">Completed</div><div class="fw-semibold">{% if action.completed_at %}{{ action.completed_at|date:'d M Y, H:i' }}{% else %}Not completed{% endif %}</div></div>
+          <div class="col-12"><div class="small muted mb-1">Evidence summary</div><div>{{ action.evidence_summary|default:'No evidence summary recorded.'|linebreaksbr }}</div></div>
+          <div class="col-12"><div class="small muted mb-1">Success measure</div><div>{{ action.success_measure|default:'No success measure defined.'|linebreaksbr }}</div></div>
+          {% if action.source_reference %}<div class="col-12"><div class="small muted mb-1">Source reference</div><div>{{ action.source_reference }}</div></div>{% endif %}
+        </div>
+      </div>
+      <div class="panel p-3 p-lg-4">
+        <h2 class="h6 fw-bold mb-3">Progress and audit history</h2>
+        {% if updates %}<div class="timeline">{% for update in updates %}<div class="timeline-item">
+          <div class="d-flex flex-wrap justify-content-between gap-2"><strong>{{ update.get_event_type_display }}</strong><span class="small muted">{{ update.created_at|date:'d M Y, H:i' }}</span></div>
+          <div class="small muted mb-1">By {{ update.created_by.get_full_name|default:update.created_by.username|default:'System' }}{% if update.previous_status and update.new_status %} · {{ update.previous_status|title }} → {{ update.new_status|title }}{% endif %}</div>
+          <div>{{ update.note|linebreaksbr }}</div>
+          {% if update.evidence_reference %}<div class="small mt-1">Evidence reference: {{ update.evidence_reference }}</div>{% endif %}
+        </div>{% endfor %}</div>{% else %}<p class="muted mb-0">No progress updates have been recorded.</p>{% endif %}
+      </div>
+    </div>
+    <div class="col-12 col-xl-5">
+      {% if can_update %}
+      <div class="panel p-3 p-lg-4">
+        <h2 class="h6 fw-bold mb-1">Record progress</h2><p class="small muted">Every update is retained in the action history.</p>
+        <form method="post" action="{% url 'ai_engine:update_management_action' action.id %}">
+          {% csrf_token %}
+          <div class="mb-3"><label class="form-label">Progress note *</label><textarea class="form-control" name="note" rows="4" required placeholder="What has been completed, observed or encountered?"></textarea></div>
+          <div class="mb-3"><label class="form-label">Status</label><select class="form-select" name="status">{% for value,label in status_choices %}<option value="{{ value }}" {% if action.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+          <div class="mb-3"><label class="form-label">Evidence reference</label><input class="form-control" name="evidence_reference" maxlength="500" placeholder="Document, meeting or record reference"></div>
+          {% if can_manage %}
+          <hr><h3 class="h6 fw-bold">Management controls</h3>
+          <div class="mb-3"><label class="form-label">Assigned staff member</label><select class="form-select" name="assigned_to"><option value="">Unassigned</option>{% for person in assignees %}<option value="{{ person.pk }}" {% if action.assigned_to_id == person.pk %}selected{% endif %}>{{ person.get_full_name|default:person.username }} · {{ person.get_role_display }}</option>{% endfor %}</select></div>
+          <div class="mb-3"><label class="form-label">Priority</label><select class="form-select" name="priority">{% for value,label in priority_choices %}<option value="{{ value }}" {% if action.priority == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+          <div class="row g-2">
+            <div class="col-6"><label class="form-label">Due date</label><input class="form-control" type="date" name="due_date" value="{{ action.due_date|date:'Y-m-d' }}"></div>
+            <div class="col-6"><label class="form-label">Review date</label><input class="form-control" type="date" name="review_date" value="{{ action.review_date|date:'Y-m-d' }}"></div>
+          </div>
+          <div class="mt-3"><label class="form-label">Success measure</label><textarea class="form-control" name="success_measure" rows="2">{{ action.success_measure }}</textarea></div>
+          {% endif %}
+          <button class="btn btn-primary w-100 mt-3" type="submit">Save progress update</button>
+        </form>
+      </div>
+      {% else %}
+      <div class="panel p-3"><h2 class="h6 fw-bold">Read-only access</h2><p class="muted mb-0">You can view this action, but only its authorized manager or assigned staff member can record progress.</p></div>
+      {% endif %}
+      <div class="alert alert-light border mt-3 small mb-0"><strong>Audit and access:</strong> Action records and updates are scoped to this school. Updates are append-only through the application; completed actions retain their history.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,197 @@
+{% extends "base/base.html" %}
+{% block page_title %}School Improvement Planner{% endblock %}
+{% block content %}
+<div class="container-fluid py-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h2 class="mb-1">School Improvement Planner</h2>
+      <p class="text-muted mb-0">Turn verified school performance evidence into measurable, manager-approved improvement plans.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-secondary" href="{% url 'ai_engine:management_reports' %}"><i class="bi bi-file-earmark-bar-graph"></i> Management reports</a>
+      <a class="btn btn-outline-secondary" href="{% url 'ai_engine:management_actions' %}"><i class="bi bi-list-check"></i> Action register</a>
+    </div>
+  </div>
+
+  <div class="alert alert-info">
+    <strong>Approval workflow:</strong> Suggested and manually entered plans are saved as drafts. An authorized manager must approve a plan before it creates a linked management action. Benchmark suggestions use only domains available to your role.
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card h-100"><div class="card-body">
+      <div class="small text-muted">Total plans</div><div class="display-6 fw-bold">{{ plan_summary.total }}</div>
+      <div class="small text-muted">Visible in your authorized domains</div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card h-100"><div class="card-body">
+      <div class="small text-muted">Drafts awaiting approval</div><div class="display-6 fw-bold">{{ plan_summary.draft }}</div>
+      <div class="small text-muted">Review plan statuses below</div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card h-100"><div class="card-body">
+      <div class="small text-muted">Active / completed</div><div class="display-6 fw-bold">{{ plan_summary.active }} / {{ plan_summary.completed }}</div>
+      <div class="small text-muted">Evidence-based suggestions</div><div class="display-6 fw-bold">{{ suggestions|length }}</div>
+      <div class="small text-muted">Measurable benchmark declines</div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card h-100"><div class="card-body">
+      <div class="small text-muted">As of</div><div class="h3 fw-bold">{{ today|date:"d M Y" }}</div>
+      <div class="small text-muted">Local application date</div>
+    </div></div></div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-xl-7">
+      <div class="card h-100">
+        <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <strong>Evidence-based improvement suggestions</strong>
+          {% if suggestions %}
+          <form method="post" action="{% url 'ai_engine:create_suggested_school_improvement_plans' %}">
+            {% csrf_token %}<button class="btn btn-sm btn-primary" type="submit">Create draft plans</button>
+          </form>
+          {% endif %}
+        </div>
+        <div class="card-body">
+          <p class="small text-muted">{{ methodology }}</p>
+          {% for item in suggestions %}
+            <div class="border rounded p-3 mb-3">
+              <div class="d-flex justify-content-between flex-wrap gap-2">
+                <strong>{{ item.title }}</strong>
+                <span class="badge {% if item.priority == 'CRITICAL' %}bg-danger{% elif item.priority == 'HIGH' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ item.priority }}</span>
+              </div>
+              <p class="mb-2 mt-2">{{ item.problem_statement }}</p>
+              <div class="small text-muted mb-2">{{ item.evidence_summary }}</div>
+              <div class="small"><strong>Proposed objective:</strong> {{ item.objective }}</div>
+              <div class="small text-muted mt-1">Target date: {{ item.target_date|date:"d M Y" }} · Review: {{ item.review_date|date:"d M Y" }}</div>
+            </div>
+          {% empty %}
+            <p class="text-muted mb-0">No eligible benchmark declines were found in the domains available to your role. This does not mean restricted or incomplete domains are performing well; they are excluded.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-5">
+      <div class="card h-100">
+        <div class="card-header bg-transparent"><strong>Create a manual improvement plan</strong></div>
+        <div class="card-body">
+          {% if can_create %}
+          <form method="post" action="{% url 'ai_engine:create_school_improvement_plan' %}">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label">Improvement area</label>
+              <select class="form-select" name="domain" required>
+                {% for value,label in manageable_domains %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="mb-3"><label class="form-label">Plan title</label><input class="form-control" name="title" maxlength="220" required></div>
+            <div class="mb-3"><label class="form-label">Problem or opportunity</label><textarea class="form-control" name="problem_statement" rows="2" required></textarea></div>
+            <div class="mb-3"><label class="form-label">Measurable objective</label><textarea class="form-control" name="objective" rows="2" required></textarea></div>
+            <div class="row g-2">
+              <div class="col-sm-6"><label class="form-label">Baseline</label><input class="form-control" type="number" step="0.01" min="0" name="baseline_value"></div>
+              <div class="col-sm-6"><label class="form-label">Target</label><input class="form-control" type="number" step="0.01" min="0" name="target_value"></div>
+            </div>
+            <div class="mt-2 mb-3"><label class="form-label">Measurement unit</label><input class="form-control" name="measurement_unit" value="%" maxlength="30"></div>
+            <div class="mb-3"><label class="form-label">Success measure</label><textarea class="form-control" name="success_measure" rows="2" required></textarea></div>
+            <div class="mb-3"><label class="form-label">Evidence summary (optional)</label><textarea class="form-control" name="evidence_summary" rows="2"></textarea></div>
+            <div class="row g-2">
+              <div class="col-sm-6"><label class="form-label">Start date</label><input class="form-control" type="date" name="start_date" value="{{ today|date:'Y-m-d' }}"></div>
+              <div class="col-sm-6"><label class="form-label">Target date</label><input class="form-control" type="date" name="target_date"></div>
+            </div>
+            <div class="row g-2 mt-1">
+              <div class="col-sm-6"><label class="form-label">Review date</label><input class="form-control" type="date" name="review_date"></div>
+              <div class="col-sm-6"><label class="form-label">Priority</label><select class="form-select" name="priority"><option>MEDIUM</option><option>LOW</option><option>HIGH</option><option>CRITICAL</option></select></div>
+            </div>
+            <div class="mt-3"><label class="form-label">Responsible staff member (optional)</label>
+              <select class="form-select" name="owner_id"><option value="">Unassigned</option>
+                {% for person in eligible_assignees %}<option value="{{ person.pk }}">{{ person.get_full_name|default:person.username }} · {{ person.role|default:"Staff" }}</option>{% endfor %}
+              </select>
+            </div>
+            <button class="btn btn-primary mt-3" type="submit">Save as draft</button>
+          </form>
+          {% else %}
+            <p class="text-muted mb-0">Your role can review available plans but cannot create or approve plans in the currently accessible domains.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+      <strong>School improvement plans</strong><span class="small text-muted">{{ plan_rows|length }} plan(s)</span>
+    </div>
+    <div class="card-body">
+      {% for row in plan_rows %}
+        {% with plan=row.plan %}
+        <div class="border rounded p-3 mb-3">
+          <div class="d-flex flex-wrap justify-content-between gap-2">
+            <div>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <h5 class="mb-0">{{ plan.title }}</h5>
+                <span class="badge bg-secondary">{{ plan.get_domain_display }}</span>
+                <span class="badge {% if plan.status == 'COMPLETED' %}bg-success{% elif plan.status == 'DRAFT' %}bg-warning text-dark{% elif plan.status == 'ON_HOLD' %}bg-secondary{% else %}bg-info text-dark{% endif %}">{{ plan.get_status_display }}</span>
+              </div>
+              <div class="small text-muted mt-1">Priority: {{ plan.get_priority_display }} · Owner: {{ plan.owner|default:"Unassigned" }} · Target: {{ plan.target_date|date:"d M Y"|default:"Not set" }}</div>
+            </div>
+            <div class="text-end"><div class="h4 mb-0">{{ plan.progress_percent }}%</div><small class="text-muted">Progress recorded</small></div>
+          </div>
+          <div class="progress my-3" role="progressbar" aria-label="Plan progress" aria-valuenow="{{ plan.progress_percent }}" aria-valuemin="0" aria-valuemax="100" style="height:8px">
+            <div class="progress-bar" style="width:{{ plan.progress_percent }}%"></div>
+          </div>
+          <p class="mb-1"><strong>Problem:</strong> {{ plan.problem_statement }}</p>
+          <p class="mb-1"><strong>Objective:</strong> {{ plan.objective }}</p>
+          <p class="small text-muted mb-2"><strong>Success measure:</strong> {{ plan.success_measure }}</p>
+          {% if plan.baseline_value != None or plan.target_value != None %}
+            <div class="small text-muted mb-2">Baseline: {{ plan.baseline_value|default:"—" }} {{ plan.measurement_unit }} · Target: {{ plan.target_value|default:"—" }} {{ plan.measurement_unit }} · Current: {{ plan.current_value|default:"—" }}</div>
+          {% endif %}
+          {% if plan.management_action %}
+            <div class="small mb-2"><i class="bi bi-link-45deg"></i> Linked action: <a href="{% url 'ai_engine:management_action_detail' plan.management_action.id %}">{{ plan.management_action.title }}</a></div>
+          {% endif %}
+          {% if row.latest_progress %}
+            <div class="alert alert-light border py-2 mb-3">
+              <div class="small text-muted">Latest update · {{ row.latest_progress.created_at|date:"d M Y H:i" }} · {{ row.latest_progress.recorded_by|default:"Former user" }}</div>
+              {{ row.latest_progress.update_note }}
+              {% if row.latest_progress.next_step %}<div class="small mt-1"><strong>Next step:</strong> {{ row.latest_progress.next_step }}</div>{% endif %}
+            </div>
+          {% endif %}
+          <div class="d-flex flex-wrap gap-2 align-items-start">
+            {% if plan.status == "DRAFT" %}
+              <form method="post" action="{% url 'ai_engine:approve_school_improvement_plan' plan.id %}">
+                {% csrf_token %}<button class="btn btn-sm btn-primary" type="submit">Approve &amp; add to action register</button>
+              </form>
+            {% endif %}
+            {% if plan.status == "APPROVED" or plan.status == "IN_PROGRESS" or plan.status == "ON_HOLD" %}
+              <form method="post" action="{% url 'ai_engine:add_school_improvement_progress' plan.id %}" class="border rounded p-2 flex-grow-1" style="min-width:280px">
+                {% csrf_token %}
+                <div class="row g-2">
+                  <div class="col-md-3"><label class="form-label small">Progress %</label><input class="form-control form-control-sm" type="number" name="progress_percent" min="0" max="100" required value="{{ plan.progress_percent }}"></div>
+                  <div class="col-md-3"><label class="form-label small">Current value</label><input class="form-control form-control-sm" type="number" name="current_value" step="0.01" min="0"></div>
+                  <div class="col-md-6"><label class="form-label small">Evidence update</label><input class="form-control form-control-sm" name="update_note" required maxlength="2000"></div>
+                  <div class="col-12"><label class="form-label small">Next step (optional)</label><input class="form-control form-control-sm" name="next_step" maxlength="2000"></div>
+                </div>
+                <button class="btn btn-sm btn-outline-primary mt-2" type="submit">Record progress</button>
+              </form>
+            {% endif %}
+            {% if plan.management_action %}
+              <form method="post" action="{% url 'ai_engine:update_school_improvement_plan_status' plan.id %}" class="d-flex gap-2">
+                {% csrf_token %}
+                <select class="form-select form-select-sm" name="status" aria-label="Plan status">
+                  {% if plan.status != "IN_PROGRESS" %}<option value="IN_PROGRESS">In progress</option>{% endif %}
+                  {% if plan.status != "ON_HOLD" %}<option value="ON_HOLD">On hold</option>{% endif %}
+                  <option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option>
+                </select>
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Update status</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+        {% endwith %}
+      {% empty %}
+        <div class="text-center py-5 text-muted">
+          <i class="bi bi-bullseye fs-1"></i>
+          <h5 class="mt-2">No improvement plans yet</h5>
+          <p class="mb-0">Create a plan manually or generate draft suggestions from measurable benchmark declines.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -5,7 +5,7 @@ from core.models import TenantModel  # noqa: E402
 
 
 def user_avatar_path(instance, filename):
-    return f"avatars/user_{instance.pk}/{filename}"
+    return f"avatars/org_{instance.organization_id or 0}/user_{instance.pk}/{filename}"
 
 
 class User(AbstractUser):

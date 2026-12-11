@@ -108,7 +108,7 @@ def orders_board(request):
 @require("restaurant", "manage")
 def pos(request):
     """Shopping-style ordering screen: browse dishes (grid/list), build a cart, place the order."""
-    from django.db.models import Count, Sum
+    from django.db.models import Sum
     from billing.models import Payment
     from hospitality.models import Reservation
     org = request.org

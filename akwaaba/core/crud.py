@@ -35,7 +35,7 @@ MODULE_MAP = {
     ("laundry", "orders"): "laundry", ("laundry", "prices"): "laundry",
     ("restaurant", "orders"): "restaurant", ("restaurant", "menu"): "restaurant", ("restaurant", "categories"): "restaurant",
     ("restaurant", "tables"): "restaurant", ("restaurant", "order_items"): "restaurant",
-    ("audit", "log"): "audit", ("billing", "discounts"): "billing", ("notifications", "emails"): "organization", ("billing", "late_policy"): "billing", ("billing", "late_tiers"): "billing",
+    ("pricelists", "requests"): "front_office", ("audit", "log"): "audit", ("billing", "discounts"): "billing", ("notifications", "emails"): "organization", ("billing", "late_policy"): "billing", ("billing", "late_tiers"): "billing",
 }
 
 BADGES = {

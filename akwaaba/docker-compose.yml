@@ -13,5 +13,15 @@ services:
       DEBUG: "True"
     ports: ["8000:8000"]
     depends_on: {db: {condition: service_healthy}}
+  worker:
+    build: .
+    env_file: [.env]
+    environment:
+      DATABASE_URL: postgres://akwaaba:akwaaba@db:5432/akwaaba
+      DEBUG: "True"
+      EMAIL_DELIVERY: worker
+      RUN_MIGRATIONS: "0"
+    command: ["python", "manage.py", "process_outbox", "--loop"]
+    depends_on: {web: {condition: service_started}}
 volumes:
   pgdata:

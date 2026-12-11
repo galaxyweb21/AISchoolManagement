@@ -1,9 +1,9 @@
 from django.contrib.auth.decorators import login_required
-from accounts.permissions import can, link_if, require
+from accounts.permissions import require
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
 
-from core.crud import Crud, fail, kpi, ok, register
+from core.crud import Crud, kpi, ok, register
 
 from .models import HousekeepingTask, MaintenanceRequest
 

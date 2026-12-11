@@ -15,8 +15,10 @@ class AuditContextMiddleware:
         u = getattr(request, "user", None)
         _local.user = u if u is not None and u.is_authenticated else None
         _local.org = getattr(request, "org", None)
-        fwd = request.META.get("HTTP_X_FORWARDED_FOR", "")
-        _local.ip = (fwd.split(",")[0].strip() or None) if fwd else request.META.get("REMOTE_ADDR")
+        from django.conf import settings
+        fwd = request.META.get("HTTP_X_FORWARDED_FOR", "") if getattr(settings, "TRUST_X_FORWARDED_FOR", False) else ""
+        # Behind a trusted proxy the *last* hop it appended is reliable; the first entry is client-controlled.
+        _local.ip = (fwd.split(",")[-1].strip() or None) if fwd else request.META.get("REMOTE_ADDR")
         try:
             return self.get_response(request)
         finally:

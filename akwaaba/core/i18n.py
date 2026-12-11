@@ -1,14 +1,18 @@
-"""Offline, dependency-free UI translation.
+"""Offline UI translation on top of standard gettext files.
 
+* Translations live in ordinary gettext catalogs: `locale/<lang>/LC_MESSAGES/django.po` (edit these) compiled to `django.mo`
+  (`manage.py i18n_compile`, no GNU gettext needed). The English text is the msgid, so any translator tool (Poedit, Weblate, Crowdin…) works.
+* New code can use Django's normal `{% trans %}` / `gettext()` – the same catalogs serve it, in the request's language.
+* Existing templates keep plain English text: pages are translated on the server as they are sent (this module), so it needs no
+  internet, no JavaScript and no external API. Anything without a translation simply stays in English.
+* Each organization can override any string from Administration → Languages (stored in the database, layered on top of the catalogs).
 * Languages are chosen per user (cookie + saved on the user) and fall back to the browser language, then English.
-* Catalogs live in `core/i18n_catalog.py` and can be overridden per organization from Administration → Languages.
-* Pages are translated on the server as they are sent, so it needs no internet, no JavaScript and no external API.
-* Anything without a translation simply stays in English.
 """
+import gettext as _gettext
 import html
-import json
 import re
 import threading
+from functools import lru_cache
 from pathlib import Path
 
 from django.conf import settings
@@ -17,8 +21,6 @@ from django.utils import timezone, translation
 from django.utils.cache import patch_vary_headers
 
 from config.version import BUILD, VERSION
-
-from .i18n_catalog import CATALOG, JS_KEYS
 
 COOKIE = "akwaaba_lang"
 # code, English name, native name, direction, status
@@ -34,20 +36,68 @@ LANGS = [
 CODES = [l[0] for l in LANGS]
 INFO = {l[0]: {"code": l[0], "name": l[1], "local": l[2], "dir": l[3], "status": l[4]} for l in LANGS}
 ALIASES = {"ak": "tw", "fat": "tw", "ewe": "ee", "gaa": "gaa", "hau": "ha"}
-DJANGO_LANGS = {"fr": "fr", "ar": "ar"}          # languages Django itself ships (dates, built-in messages)
 
 _state = threading.local()
-EXTRA_PATH = Path(__file__).with_name("i18n_extra.json")      # strings found by `manage.py i18n_scan`
+POT_PATH = Path(settings.BASE_DIR) / "locale" / "django.pot"
+
+
+def locale_dir(lang):
+    return Path(settings.BASE_DIR) / "locale" / lang / "LC_MESSAGES"
+
+
+@lru_cache(maxsize=1)
+def _master_cached(mtime):
+    import polib
+    return [e.msgid for e in polib.pofile(str(POT_PATH)) if e.msgid]
 
 
 def master_strings():
-    extra = []
-    if EXTRA_PATH.exists():
-        try:
-            extra = json.loads(EXTRA_PATH.read_text(encoding="utf-8"))
-        except ValueError:
-            pass
-    return list(CATALOG) + [s for s in extra if s not in CATALOG]
+    """Every translatable English string (the msgids of locale/django.pot) – what Administration → Languages lists."""
+    try:
+        return list(_master_cached(POT_PATH.stat().st_mtime_ns))
+    except OSError:
+        return []
+
+
+_base_cache = {}
+
+
+def base_table(lang):
+    """{english: translation} from the compiled gettext catalog (`django.mo`) – reloaded automatically when the file changes."""
+    mo = locale_dir(lang) / "django.mo"
+    try:
+        mtime = mo.stat().st_mtime_ns
+    except OSError:
+        return {}
+    hit = _base_cache.get(lang)
+    if hit and hit[0] == mtime:
+        return hit[1]
+    with open(mo, "rb") as fh:
+        cat = _gettext.GNUTranslations(fh)._catalog
+    table = {k: v for k, v in cat.items() if isinstance(k, str) and k and isinstance(v, str) and v}
+    _base_cache[lang] = (mtime, table)
+    return table
+
+
+def base_text(lang, src):
+    """The built-in (non-overridden) translation of one string, or ''."""
+    return base_table(lang).get(src, "")
+
+
+def _static_js_keys():
+    return ["Too weak", "Weak", "Fair", "Good", "Strong", "8+ characters", "Upper & lowercase", "A number", "A symbol", "Saving…",
+            "Could not load this form.", "Not allowed", "Close", "Your cart is empty"]
+
+
+def js_keys():
+    """Every string passed to T('…') in the bundled JavaScript (so the browser gets just those translations)."""
+    found = _static_js_keys()
+    for f in (Path(settings.BASE_DIR) / "static" / "js").glob("*.js"):
+        found += [m.group(2).replace("\\'", "'") for m in re.finditer(r"""T\((['"])((?:\\.|(?!\1).)*)\1\)""", f.read_text(encoding="utf-8"))]
+    return sorted(set(found))
+
+
+JS_KEYS = js_keys()
 
 
 def _cache_key(org_id, lang):
@@ -61,7 +111,7 @@ def get_table(lang, org_id=None):
     key = _cache_key(org_id, lang)
     table = cache.get(key)
     if table is None:
-        table = {en: tr[lang] for en, tr in CATALOG.items() if tr.get(lang)}
+        table = dict(base_table(lang))
         if org_id:
             from .models import Translation
             table.update({t.source: t.text for t in Translation.objects.filter(organization_id=org_id, language=lang)})
@@ -177,7 +227,7 @@ class LanguageMiddleware:
         org = getattr(request, "org", None)
         request.lang = lang
         _state.table = get_table(lang, org.pk if org else None) if lang != "en" else None
-        translation.activate(DJANGO_LANGS.get(lang, "en"))
+        translation.activate(lang)            # real gettext language: {% trans %} / gettext() in new code use the same catalogs
         try:
             response = self.get_response(request)
         finally:

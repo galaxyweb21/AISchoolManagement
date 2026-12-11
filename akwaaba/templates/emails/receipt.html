@@ -1,8 +1,14 @@
 {% extends "emails/base.html" %}{% load ui %}
-{% block title %}<span>Payment received</span> · {{ p.reference }}{% endblock %}
+{% block title %}<span>Payment received</span> · {{ p.receipt_no|default:p.reference }}{% endblock %}
 {% block content %}
-<p><span>Thank you! We have received your payment.</span></p>
-<table class="kv" width="100%" cellspacing="0">
-<tr><td>Amount</td><td>GH₵ {{ p.amount|money }}</td></tr><tr><td>Method</td><td>{{ p.get_method_display }}</td></tr>
-<tr><td>Invoice</td><td>{{ inv.number }}</td></tr><tr><td>Balance due</td><td>GH₵ {{ inv.balance|money }}</td></tr></table>
+<p><span>Thank you! We have received your payment. Your receipt is attached to this email as a PDF.</span></p>
+<table width="100%" cellspacing="0" cellpadding="0" style="background:#f5f3ff;border-radius:12px"><tr><td style="padding:18px 22px">
+  <div style="font-size:11px;color:#6b7280;text-transform:uppercase">Amount received</div>
+  <div style="font-size:30px;font-weight:bold;color:#111827">{{ org.currency }} {{ p.amount|money }}</div>
+  <div style="margin-top:6px"><span style="display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:bold;{% if balance_after > 0 %}background:#fef3c7;color:#92400e{% else %}background:#d1fae5;color:#065f46{% endif %}">{% if balance_after > 0 %}<span>Partial payment</span>{% else %}<span>Paid in full</span>{% endif %}</span></div>
+</td></tr></table>
+<table class="kv" width="100%" cellspacing="0" style="margin-top:14px">
+<tr><td>Receipt no.</td><td>{{ p.receipt_no|default:p.reference }}</td></tr><tr><td>Invoice</td><td>{{ inv.number }}</td></tr>
+<tr><td>Method</td><td>{{ p.get_method_display }}</td></tr><tr><td>Date</td><td>{{ p.paid_at|date:"d M Y, H:i" }}</td></tr>
+<tr><td>Balance remaining</td><td>{{ org.currency }} {{ balance_after|money }}</td></tr></table>
 {% endblock %}

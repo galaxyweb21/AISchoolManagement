@@ -7,7 +7,6 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
-from core.i18n import INFO as LANG_INFO
 
 from . import mail
 from .models import Notification
@@ -101,8 +100,10 @@ def tick():
     if not cache.add("akwaaba:tick", 1, 60):
         return False
     try:
-        run_due_checks()
-        mail.retry_failed()
+        from organization import tenant
+        with tenant.unscoped():                       # the watcher serves every organization, whoever's page triggered it
+            run_due_checks()
+            mail.retry_failed()
     except Exception as exc:  # the watcher must never take a page down
         log.warning("scheduler tick failed: %s", exc)
     return True

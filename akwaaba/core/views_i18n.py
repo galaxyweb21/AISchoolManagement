@@ -1,7 +1,6 @@
 import json
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -10,8 +9,7 @@ from django.views.decorators.http import require_POST
 from accounts.permissions import require
 from config.version import BUILD, VERSION
 
-from . import i18n
-from .i18n_catalog import CATALOG
+from . import i18n, locale_tools
 from .models import Translation
 
 
@@ -37,7 +35,8 @@ def set_language(request):
 
 def _progress(org, lang, master):
     over = set(Translation.objects.filter(organization=org, language=lang).values_list("source", flat=True))
-    done = sum(1 for s in master if CATALOG.get(s, {}).get(lang) or s in over)
+    base = i18n.base_table(lang)
+    done = sum(1 for s in master if base.get(s) or s in over)
     return done, len(master)
 
 
@@ -51,7 +50,7 @@ def languages(request):
     overrides = {t.source: t.text for t in Translation.objects.filter(organization=org, language=lang)}
     rows = []
     for src in master:
-        base = CATALOG.get(src, {}).get(lang, "")
+        base = i18n.base_text(lang, src)
         cur = overrides.get(src) or base
         status = "custom" if src in overrides else "default" if base else "missing"
         if (q and q not in (src + " " + cur).lower()) or (only_missing and status != "missing"):
@@ -72,7 +71,7 @@ def translation_save(request):
     lang, src, text = request.POST.get("lang"), request.POST.get("source", ""), request.POST.get("text", "").strip()
     if lang not in i18n.CODES or lang == "en" or src not in set(i18n.master_strings()) or len(text) > 500:
         return JsonResponse({"ok": False, "message": "Invalid translation."}, status=400)
-    base = CATALOG.get(src, {}).get(lang, "")
+    base = i18n.base_text(lang, src)
     if not text or text == base:
         Translation.objects.filter(organization=request.org, language=lang, source=src).delete()
         state = "default" if base else "missing"
@@ -89,6 +88,10 @@ def translation_export(request):
     if lang not in i18n.CODES or lang == "en":
         lang = "fr"
     table = i18n.get_table(lang, request.org.pk)
+    if request.GET.get("format") == "po":          # standard gettext file for translators (Poedit, Weblate, …)
+        resp = HttpResponse(locale_tools.export_po(lang, table), content_type="text/x-gettext-translation; charset=utf-8")
+        resp["Content-Disposition"] = f'attachment; filename="akwaaba-{lang}.po"'
+        return resp
     data = {s: table.get(s, "") for s in i18n.master_strings()}
     resp = HttpResponse(json.dumps(data, ensure_ascii=False, indent=1), content_type="application/json; charset=utf-8")
     resp["Content-Disposition"] = f'attachment; filename="akwaaba-{lang}.json"'
@@ -100,18 +103,19 @@ def translation_export(request):
 def translation_import(request):
     lang, f = request.POST.get("lang", ""), request.FILES.get("file")
     if lang not in i18n.CODES or lang == "en" or not f:
-        messages.error(request, "Choose a language and a JSON file.")
+        messages.error(request, "Choose a language and a .po or JSON file.")
         return redirect("core:languages")
     try:
-        data = json.loads(f.read().decode("utf-8"))
+        raw = f.read().decode("utf-8")
+        data = locale_tools.read_po_text(raw) if f.name.lower().endswith(".po") else json.loads(raw)
         assert isinstance(data, dict)
-    except (ValueError, AssertionError, UnicodeDecodeError):
-        messages.error(request, "That file isn't a valid translation JSON.")
+    except (ValueError, AssertionError, UnicodeDecodeError, OSError, IOError):
+        messages.error(request, "That file isn't a valid translation file (.po or JSON).")
         return redirect(f"/languages/?lang={lang}")
     master, n = set(i18n.master_strings()), 0
     for src, text in data.items():
         text = str(text).strip()
-        if src in master and text and text != CATALOG.get(src, {}).get(lang) and len(text) <= 500:
+        if src in master and text and text != i18n.base_text(lang, src) and len(text) <= 500:
             Translation.objects.update_or_create(organization=request.org, language=lang, source=src, defaults={"text": text})
             n += 1
     i18n.clear_cache(request.org.pk, lang)

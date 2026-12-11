@@ -1,4 +1,3 @@
-import json
 from datetime import date
 
 from django.contrib.auth.decorators import login_required
@@ -14,6 +13,13 @@ from .crud import kpi
 
 
 def healthz(request):
+    """Liveness + database readiness (503 when the database is unreachable)."""
+    from django.db import connection
+    try:
+        with connection.cursor() as c:
+            c.execute("SELECT 1")
+    except Exception:
+        return HttpResponse("database unavailable", status=503, content_type="text/plain")
     return HttpResponse("ok")
 
 
@@ -75,5 +81,5 @@ def dashboard(request):
         ctx["insights"] = AIInsight.objects.filter(organization=org, category__in=allowed_categories(request.user)).order_by("-created_at")[:6]
 
     access = [(label, lv[key]) for key, label, *_ in MODULES if lv.get(key, 0) > 0]
-    ctx.update({"kpis": kpis[:8], "k": k, "charts": json.dumps(charts), "access": access, "has_charts": bool(charts)})
+    ctx.update({"kpis": kpis[:8], "k": k, "charts": charts, "access": access, "has_charts": bool(charts)})
     return render(request, "core/dashboard.html", ctx)

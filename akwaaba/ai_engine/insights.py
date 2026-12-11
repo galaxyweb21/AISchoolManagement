@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from django.urls import reverse
 from django.utils import timezone
 
-from . import concierge, forecasting, operations
+from . import forecasting, operations
 from .models import AIInsight
 
 

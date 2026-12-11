@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.dispatch import Signal
 from django.utils import timezone
 
 from core.models import TenantModel
@@ -228,6 +229,9 @@ class InvoiceItem(TenantModel):
         return self.description
 
 
+payment_received = Signal()      # sent once a successful payment has its receipt number (receipts are emailed from here)
+
+
 class Payment(TenantModel):
     """Offline (cash, mobile money, POS, bank, cheque) or online (Paystack: card / mobile money / bank)."""
     METHODS = [("cash", "Cash"), ("momo_mtn", "MTN Mobile Money"), ("momo_telecel", "Telecel Cash"), ("momo_at", "AirtelTigo Money"),
@@ -244,6 +248,7 @@ class Payment(TenantModel):
     status = models.CharField(max_length=10, choices=STATUS, default="success")
     paid_at = models.DateTimeField(null=True, blank=True)
     gateway_response = models.TextField(blank=True, editable=False)
+    receipt_no = models.CharField("Receipt no.", max_length=24, blank=True, editable=False, db_index=True)
 
     class Meta:
         ordering = ["-created_at"]
@@ -262,7 +267,18 @@ class Payment(TenantModel):
         if self.status == "success" and not self.paid_at:
             self.paid_at = timezone.now()
         super().save(*a, **k)
+        if self.status == "success" and not self.receipt_no and self.pk:      # a receipt exists the moment a payment succeeds
+            self.receipt_no = f"RCT-{(self.paid_at or timezone.now()):%y%m}-{self.pk:05d}"
+            Payment.objects.filter(pk=self.pk).update(receipt_no=self.receipt_no)
         self.invoice.refresh_status()
+        if self.status == "success":
+            payment_received.send(Payment, instance=self)
+
+    def balance_after(self):
+        """(paid to date including this payment, balance still owing after it) – used on the receipt."""
+        mine = (self.paid_at or self.created_at, self.pk)
+        paid = sum((p.amount for p in self.invoice.payments.filter(status="success") if (p.paid_at or p.created_at, p.pk) <= mine), Decimal("0"))
+        return paid, max(self.invoice.total - paid, Decimal("0"))
 
     def __str__(self):
         return self.reference

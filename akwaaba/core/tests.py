@@ -463,7 +463,6 @@ class FooterAndLanguageTests(TestCase):
         self.assertIn("Supprimer", self.client.get(f"/hospitality/guests/{__import__('hospitality.models', fromlist=['Guest']).Guest.objects.first().pk}/delete/", HTTP_X_REQUESTED_WITH="XMLHttpRequest").content.decode())
 
     def test_translation_editor_overrides_exports_and_imports(self):
-        import io
         from django.core.files.uploadedfile import SimpleUploadedFile
         self.login()
         page = self.client.get("/languages/?lang=tw").content.decode()
@@ -484,10 +483,9 @@ class FooterAndLanguageTests(TestCase):
         self.login("hk0"); self.assertEqual(self.client.post("/languages/save/", {"lang": "fr", "source": "Dashboard", "text": "Hack"}).status_code, 403)
 
     def test_catalog_quality(self):
-        from core.i18n_catalog import CATALOG, ORDER
-        for en, tr in CATALOG.items():
-            self.assertTrue(tr.get("fr") and tr.get("ar") and tr.get("ha") or en in ("Akwaaba AI",), en)
-        self.assertTrue(all(c in ORDER for tr in CATALOG.values() for c in tr))
+        from core import i18n
+        for en in i18n.master_strings():
+            self.assertTrue(all(i18n.base_text(c, en) for c in ("fr", "ar", "ha")) or en in ("Akwaaba AI",), en)
 
     def test_i18n_scan_command(self):
         from io import StringIO

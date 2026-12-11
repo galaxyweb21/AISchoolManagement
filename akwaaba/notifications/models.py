@@ -43,10 +43,12 @@ class EmailLog(TenantModel):
     body_text = models.TextField(blank=True, editable=False)
     body_html = models.TextField(blank=True, editable=False)
     attach_invoice_id = models.PositiveIntegerField(null=True, blank=True, editable=False)
+    attach_spec = models.CharField(max_length=60, blank=True, editable=False)     # "receipt:<payment id>" · "pricelist:<kind>:<hotel id>"
     status = models.CharField(max_length=10, choices=STATUS, default="pending")
     attempts = models.PositiveSmallIntegerField(default=0)
     error = models.CharField(max_length=300, blank=True)
     sent_at = models.DateTimeField(null=True, blank=True)
+    next_attempt_at = models.DateTimeField(null=True, blank=True, db_index=True, editable=False)   # back-off / lease; null = due now
 
     class Meta:
         ordering = ["-created_at", "-id"]

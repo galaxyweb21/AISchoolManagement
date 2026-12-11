@@ -188,6 +188,13 @@ def api_submit(request):
         room = Room.objects.get(pk=free["rooms"][0]["id"])
 
     with transaction.atomic():
+        # Serialise bookings per hotel and re-check inside the lock, so two simultaneous requests can't take the same room.
+        type(hotel).objects.select_for_update().filter(pk=hotel.pk).first()
+        again = next((t for t in availability(org, hotel, ci, co, adults, children) if t["id"] == rt.pk), None)
+        if not again or again["available"] <= 0:
+            return fail("No rooms of this type are free for those dates any more. Please pick another.")
+        if room is not None and room.pk not in {r["id"] for r in again["rooms"]}:
+            return fail("That room was just taken. Please choose another.")
         if new_guest:
             guest.save()
         res = Reservation.objects.create(organization=org, guest=guest, hotel=hotel, room_type=rt, room=room, check_in=ci, check_out=co, adults=adults, children=children,

@@ -1,0 +1,118 @@
+{% extends 'base/base.html' %}
+{% block page_title %}School Management Actions{% endblock %}
+{% block content %}
+<style>
+.management-actions .hero{background:linear-gradient(120deg,rgba(148,107,28,.12),rgba(44,122,109,.08));border:1px solid var(--bs-border-color);border-radius:18px;padding:1.25rem}
+.management-actions .metric{border:1px solid var(--bs-border-color);border-radius:14px;background:var(--bs-body-bg);padding:1rem;height:100%}
+.management-actions .metric strong{font-size:1.55rem;display:block}
+.management-actions .table-wrap{border:1px solid var(--bs-border-color);border-radius:16px;overflow:hidden;background:var(--bs-body-bg)}
+.management-actions .table{margin:0}.management-actions .table th{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--bs-secondary-color);background:var(--bs-tertiary-bg);white-space:nowrap}
+.management-actions .table td{vertical-align:middle}.management-actions .muted{color:var(--bs-secondary-color)}
+.management-actions .status{font-size:.72rem;font-weight:700;border-radius:30px;padding:.3rem .65rem;background:var(--bs-tertiary-bg)}
+.management-actions .btn-gold{background:var(--eduai-gold,#946B1C);border-color:var(--eduai-gold,#946B1C);color:#fff}
+.management-actions .btn-gold:hover{filter:brightness(.92);color:#fff}
+</style>
+<div class="container-fluid py-3 management-actions">
+  {% if messages %}{% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show border-0 shadow-sm" role="alert">{{ message }}<button class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>{% endfor %}{% endif %}
+  <div class="hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><div class="small fw-semibold text-uppercase muted mb-1">School improvement workflow</div><h1 class="h3 fw-bold mb-1">Management action register</h1><p class="muted mb-0">Turn approved recommendations into assigned work, track progress and keep an auditable history.</p></div>
+    {% if can_create %}<button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#createActionModal"><i class="bi bi-plus-lg me-1"></i> Create action</button>{% endif %}
+  </div>
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-2"><div class="metric"><span class="small muted">Visible actions</span><strong>{{ summary.total }}</strong></div></div>
+    <div class="col-6 col-lg-2"><div class="metric"><span class="small muted">Pending</span><strong>{{ summary.pending }}</strong></div></div>
+    <div class="col-6 col-lg-2"><div class="metric"><span class="small muted">In progress</span><strong>{{ summary.in_progress }}</strong></div></div>
+    <div class="col-6 col-lg-2"><div class="metric"><span class="small muted">Blocked</span><strong>{{ summary.blocked }}</strong></div></div>
+    <div class="col-6 col-lg-2"><div class="metric"><span class="small muted">Completed</span><strong>{{ summary.completed }}</strong></div></div>
+    <div class="col-6 col-lg-2"><div class="metric"><span class="small muted">Overdue</span><strong class="{% if summary.overdue %}text-danger{% endif %}">{{ summary.overdue }}</strong></div></div>
+  </div>
+
+  <section class="mb-4" aria-labelledby="managementReviewHeading">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div><h2 class="h5 fw-bold mb-1" id="managementReviewHeading">Management review intelligence</h2><p class="small muted mb-0">Read-only analysis of actions visible within your authorized school domains.</p></div>
+      <span class="badge text-bg-light border">As of {{ action_intelligence.as_of|date:'d M Y' }}</span>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-lg-2"><div class="metric"><span class="small muted">Review due</span><strong>{{ action_intelligence.metrics.review_due }}</strong></div></div>
+      <div class="col-6 col-lg-2"><div class="metric"><span class="small muted">Unassigned</span><strong>{{ action_intelligence.metrics.unassigned }}</strong></div></div>
+      <div class="col-6 col-lg-2"><div class="metric"><span class="small muted">Missing due date</span><strong>{{ action_intelligence.metrics.missing_due_date }}</strong></div></div>
+      <div class="col-6 col-lg-2"><div class="metric"><span class="small muted">Missing success measure</span><strong>{{ action_intelligence.metrics.missing_success_measure }}</strong></div></div>
+      <div class="col-6 col-lg-2"><div class="metric"><span class="small muted">Completed in 30 days</span><strong>{{ action_intelligence.metrics.completed_recent }}</strong></div></div>
+      <div class="col-6 col-lg-2"><div class="metric"><span class="small muted">On-time completion</span><strong>{% if action_intelligence.metrics.on_time_rate != None %}{{ action_intelligence.metrics.on_time_rate }}%{% else %}—{% endif %}</strong></div></div>
+    </div>
+    <div class="row g-3">
+      <div class="col-12 col-xl-7"><div class="metric">
+        <h3 class="h6 fw-bold mb-2">Recommended management follow-up</h3>
+        <ul class="mb-0 ps-3">{% for item in action_intelligence.recommendations %}<li class="mb-1">{{ item }}</li>{% endfor %}</ul>
+        <div class="small muted mt-2">Recommendations are generated from action-register records; no status changes or notifications are triggered automatically.</div>
+      </div></div>
+      <div class="col-12 col-xl-5"><div class="metric">
+        <h3 class="h6 fw-bold mb-2">Escalation queue</h3>
+        {% for entry in action_intelligence.overdue_items %}
+          <div class="d-flex justify-content-between align-items-start gap-2 py-2 border-bottom">
+            <div><a class="fw-semibold text-decoration-none" href="{% url 'ai_engine:management_action_detail' entry.action.id %}">{{ entry.action.title }}</a><div class="small muted">{{ entry.days_overdue }} day(s) overdue · {{ entry.action.get_priority_display }}</div></div>
+            <span class="badge {% if entry.escalation_level == 'URGENT' %}text-bg-danger{% elif entry.escalation_level == 'MANAGER_REVIEW' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{{ entry.escalation_label }}</span>
+          </div>
+        {% empty %}<div class="small muted">No overdue actions in the visible register.</div>{% endfor %}
+      </div></div>
+    </div>
+    {% if action_intelligence.review_due_items %}<div class="metric mt-3"><h3 class="h6 fw-bold mb-2">Actions due for review</h3><div class="d-flex flex-wrap gap-2">{% for item in action_intelligence.review_due_items %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'ai_engine:management_action_detail' item.id %}">{{ item.title }} · {{ item.review_date|date:'d M' }}</a>{% endfor %}</div></div>{% endif %}
+  </section>
+
+  <form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-12 col-md-4"><label class="form-label small fw-semibold">Search</label><input class="form-control" name="q" value="{{ search }}" placeholder="Action, evidence or assignee"></div>
+    <div class="col-6 col-md-2"><label class="form-label small fw-semibold">Domain</label><select class="form-select" name="domain"><option value="">All accessible areas</option>{% for value,label in domains %}<option value="{{ value }}" {% if selected_domain == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label small fw-semibold">Status</label><select class="form-select" name="status"><option value="">All statuses</option>{% for value,label in status_choices %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-2"><label class="form-label small fw-semibold">Priority</label><select class="form-select" name="priority"><option value="">All priorities</option>{% for value,label in priority_choices %}<option value="{{ value }}" {% if selected_priority == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-3 col-md-1"><button class="btn btn-outline-secondary w-100">Apply</button></div>
+    <div class="col-3 col-md-1"><a class="btn btn-link w-100 text-decoration-none px-0" href="{% url 'ai_engine:management_actions' %}">Clear</a></div>
+  </form>
+  <div class="table-wrap"><div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Action</th><th>Area</th><th>Priority</th><th>Assigned to</th><th>Due date</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for action in actions %}
+        <tr>
+          <td><div class="fw-semibold">{{ action.title }}</div><small class="muted">{{ action.get_origin_display }} · Updated {{ action.updated_at|date:'d M Y' }}</small></td>
+          <td>{{ action.get_domain_display }}</td>
+          <td><span class="badge text-bg-{% if action.priority == 'CRITICAL' %}danger{% elif action.priority == 'HIGH' %}warning{% elif action.priority == 'MEDIUM' %}primary{% else %}secondary{% endif %}">{{ action.get_priority_display }}</span></td>
+          <td>{{ action.assigned_to.get_full_name|default:action.assigned_to.username|default:'Unassigned' }}</td>
+          <td>{% if action.due_date %}<span class="{% if action.due_date < today and action.status != 'COMPLETED' and action.status != 'CANCELLED' %}text-danger fw-semibold{% endif %}">{{ action.due_date|date:'d M Y' }}</span>{% else %}<span class="muted">Not set</span>{% endif %}</td>
+          <td><span class="status">{{ action.get_status_display }}</span></td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'ai_engine:management_action_detail' action.id %}">Open</a></td>
+        </tr>
+      {% empty %}<tr><td colspan="7" class="text-center py-5"><div class="fw-semibold mb-1">No management actions found</div><div class="muted small">Create an action from an approved recommendation or adjust the filters.</div></td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% if page_obj.paginator.num_pages > 1 %}<nav class="mt-3" aria-label="Action pages"><ul class="pagination pagination-sm justify-content-end">
+    {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ search|urlencode }}&status={{ selected_status }}&domain={{ selected_domain }}&priority={{ selected_priority }}">Previous</a></li>{% endif %}
+    <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ search|urlencode }}&status={{ selected_status }}&domain={{ selected_domain }}&priority={{ selected_priority }}">Next</a></li>{% endif %}
+  </ul></nav>{% endif %}
+</div>
+
+{% if can_create %}
+<div class="modal fade" id="createActionModal" tabindex="-1" aria-labelledby="createActionTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+    <form method="post" action="{% url 'ai_engine:create_management_action' %}">
+      {% csrf_token %}
+      <div class="modal-header"><div><h5 class="modal-title fw-bold" id="createActionTitle">Create management action</h5><div class="small text-body-secondary">Only approved and reviewed actions should be entered here.</div></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body"><div class="row g-3">
+        <div class="col-12"><label class="form-label">Action title *</label><input class="form-control" name="title" maxlength="220" required></div>
+        <div class="col-md-6"><label class="form-label">Domain *</label><select class="form-select" name="domain" required>{% for value,label in manageable_domains %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+        <div class="col-md-6"><label class="form-label">Priority</label><select class="form-select" name="priority">{% for value,label in priority_choices %}<option value="{{ value }}" {% if value == 'MEDIUM' %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+        <div class="col-12"><label class="form-label">Description / required outcome *</label><textarea class="form-control" name="description" rows="3" required></textarea></div>
+        <div class="col-12"><label class="form-label">Evidence summary</label><textarea class="form-control" name="evidence_summary" rows="2" placeholder="Record the verified observation supporting this action."></textarea></div>
+        <div class="col-md-6"><label class="form-label">Source reference</label><input class="form-control" name="source_reference" maxlength="255" placeholder="Report, meeting or Copilot reference"></div>
+        <div class="col-md-6"><label class="form-label">Origin</label><select class="form-select" name="origin"><option value="MANUAL">Manually created</option><option value="COPILOT_REVIEWED">Reviewed Copilot recommendation</option></select></div>
+        <div class="col-md-6"><label class="form-label">Success measure</label><textarea class="form-control" name="success_measure" rows="2"></textarea></div>
+        <div class="col-md-6"><label class="form-label">Due date</label><input class="form-control" type="date" name="due_date"></div>
+        <div class="col-md-6"><label class="form-label">Review date</label><input class="form-control" type="date" name="review_date"></div>
+      </div></div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-gold" type="submit">Save action</button></div>
+    </form>
+  </div></div>
+</div>
+{% endif %}
+{% endblock %}
