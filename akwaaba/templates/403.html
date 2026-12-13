@@ -1,5 +1,0 @@
-{% extends 'base.html' %}{% block title %}Access restricted{% endblock %}
-{% block content %}<div class="card empty-state p-5 mx-auto reveal" style="max-width:560px"><div class="display-3">🔒</div><h3>Access restricted</h3>
-<p class="mb-1">{{ message|default:"Your role doesn't have access to this page." }}</p>
-<p class="text-muted small">Signed in as <b>{{ role_label }}</b>. Ask an administrator if you need access.</p>
-<a class="btn btn-primary" href="{% url 'core:dashboard' %}"><i class="bi bi-house"></i> Back to dashboard</a></div>{% endblock %}

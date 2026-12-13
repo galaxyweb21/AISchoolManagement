@@ -1,9 +1,0 @@
-.env
-.env.production
-*.log
-logs/
-staticfiles/
-media/
-__pycache__/
-*.pyc
-db.sqlite3

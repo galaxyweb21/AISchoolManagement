@@ -1,4 +1,0 @@
-{% extends 'base.html' %}{% block title %}Reports{% endblock %}
-{% block content %}<div class="page-head reveal"><div><h1><i class="bi bi-bar-chart-line text-primary"></i> Reports</h1><div class="text-muted">Interactive analytics with CSV and PDF export.</div></div></div>
-<div class="row g-3">{% for slug, title, icon in reports %}<div class="col-md-6 col-xl-4"><a href="{% url 'reports:detail' slug %}" class="text-decoration-none text-reset"><div class="kpi reveal" style="--i:{{ forloop.counter0 }}">
-  <div class="kpi-icon bg-primary-subtle text-primary"><i class="bi {{ icon }}"></i></div><div><div class="fw-semibold fs-6">{{ title }}</div><small class="text-muted">Open report →</small></div></div></a></div>{% endfor %}</div>{% endblock %}
