@@ -102,27 +102,6 @@
     }
     .filter-active { animation: pulse-badge 1.5s ease-in-out 1; }
 </style>
-
-<div class="container-fluid px-4" id="messagesContainer">
-    {% if messages %}
-        {% for message in messages %}
-        <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% elif message.tags == 'success' %}success{% else %}info{% endif %} border-0 shadow-sm rounded-4 alert-dismissible fade show mt-3" role="alert">
-            <div class="d-flex align-items-center gap-2">
-                <i class="bi
-                    {% if message.tags == 'error' %}bi-exclamation-circle-fill text-danger
-                    {% elif message.tags == 'warning' %}bi-exclamation-triangle-fill text-warning
-                    {% elif message.tags == 'success' %}bi-check-circle-fill text-success
-                    {% else %}bi-info-circle-fill text-info{% endif %}
-                    fs-5
-                "></i>
-                <span>{{ message }}</span>
-            </div>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-        {% endfor %}
-    {% endif %}
-</div>
-
 <div class="page-description">
     <div class="d-flex align-items-start">
         <i class="bi bi-info-circle icon"></i>
