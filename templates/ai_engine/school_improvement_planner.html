@@ -17,6 +17,27 @@
     <strong>Approval workflow:</strong> Suggested and manually entered plans are saved as drafts. An authorized manager must approve a plan before it creates a linked management action. Benchmark suggestions use only domains available to your role.
   </div>
 
+
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card h-100 border-danger-subtle"><div class="card-body">
+      <div class="small text-muted">Overdue plans</div><div class="display-6 fw-bold">{{ plan_summary.overdue }}</div>
+      <div class="small text-muted">Past target date and not closed</div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card h-100 border-warning-subtle"><div class="card-body">
+      <div class="small text-muted">At-risk plans</div><div class="display-6 fw-bold">{{ plan_summary.at_risk }}</div>
+      <div class="small text-muted">Overdue, stalled or approaching target</div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card h-100"><div class="card-body">
+      <div class="small text-muted">Stalled plans</div><div class="display-6 fw-bold">{{ plan_summary.stalled }}</div>
+      <div class="small text-muted">No progress evidence in 30 days</div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card h-100"><div class="card-body">
+      <div class="small text-muted">Overdue milestones</div><div class="display-6 fw-bold">{{ plan_summary.milestones_overdue }}</div>
+      <div class="small text-muted">Milestones past due and still open</div>
+    </div></div></div>
+  </div>
+
   <div class="row g-3 mb-4">
     <div class="col-md-3"><div class="card h-100"><div class="card-body">
       <div class="small text-muted">Total plans</div><div class="display-6 fw-bold">{{ plan_summary.total }}</div>
@@ -131,7 +152,12 @@
               </div>
               <div class="small text-muted mt-1">Priority: {{ plan.get_priority_display }} · Owner: {{ plan.owner|default:"Unassigned" }} · Target: {{ plan.target_date|date:"d M Y"|default:"Not set" }}</div>
             </div>
-            <div class="text-end"><div class="h4 mb-0">{{ plan.progress_percent }}%</div><small class="text-muted">Progress recorded</small></div>
+            <div class="text-end">
+              <div class="h4 mb-0">{{ plan.progress_percent }}%</div><small class="text-muted">Progress recorded</small>
+              {% if row.execution.overdue %}<div><span class="badge bg-danger mt-1">Overdue</span></div>
+              {% elif row.execution.stalled %}<div><span class="badge bg-warning text-dark mt-1">Stalled</span></div>
+              {% elif row.execution.at_risk %}<div><span class="badge bg-warning text-dark mt-1">At risk</span></div>{% endif %}
+            </div>
           </div>
           <div class="progress my-3" role="progressbar" aria-label="Plan progress" aria-valuenow="{{ plan.progress_percent }}" aria-valuemin="0" aria-valuemax="100" style="height:8px">
             <div class="progress-bar" style="width:{{ plan.progress_percent }}%"></div>
@@ -141,6 +167,17 @@
           <p class="small text-muted mb-2"><strong>Success measure:</strong> {{ plan.success_measure }}</p>
           {% if plan.baseline_value != None or plan.target_value != None %}
             <div class="small text-muted mb-2">Baseline: {{ plan.baseline_value|default:"—" }} {{ plan.measurement_unit }} · Target: {{ plan.target_value|default:"—" }} {{ plan.measurement_unit }} · Current: {{ plan.current_value|default:"—" }}</div>
+          {% endif %}
+          {% if row.execution.impact.measurable %}
+            <div class="small mb-2">
+              <strong>Measured impact:</strong>
+              Change {{ row.execution.impact.change }} {{ plan.measurement_unit }} ·
+              <span class="{% if row.execution.impact.target_attained %}text-success{% else %}text-warning{% endif %}">
+                {{ row.execution.impact.label }}
+              </span>
+            </div>
+          {% else %}
+            <div class="small text-muted mb-2"><strong>Measured impact:</strong> Not enough numeric evidence yet. Progress completion alone is not proof of outcome impact.</div>
           {% endif %}
           {% if plan.management_action %}
             <div class="small mb-2"><i class="bi bi-link-45deg"></i> Linked action: <a href="{% url 'ai_engine:management_action_detail' plan.management_action.id %}">{{ plan.management_action.title }}</a></div>
@@ -165,10 +202,51 @@
                   <div class="col-md-3"><label class="form-label small">Progress %</label><input class="form-control form-control-sm" type="number" name="progress_percent" min="0" max="100" required value="{{ plan.progress_percent }}"></div>
                   <div class="col-md-3"><label class="form-label small">Current value</label><input class="form-control form-control-sm" type="number" name="current_value" step="0.01" min="0"></div>
                   <div class="col-md-6"><label class="form-label small">Evidence update</label><input class="form-control form-control-sm" name="update_note" required maxlength="2000"></div>
+                  <div class="col-12"><label class="form-label small">Evidence reference / document link (optional)</label><input class="form-control form-control-sm" name="evidence_reference" maxlength="500" placeholder="Internal reference or secure document URL"></div>
                   <div class="col-12"><label class="form-label small">Next step (optional)</label><input class="form-control form-control-sm" name="next_step" maxlength="2000"></div>
                 </div>
                 <button class="btn btn-sm btn-outline-primary mt-2" type="submit">Record progress</button>
               </form>
+            {% endif %}
+            {% if plan.status == "APPROVED" or plan.status == "IN_PROGRESS" or plan.status == "ON_HOLD" %}
+              <div class="w-100 border rounded p-3 mt-2">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                  <strong>Execution milestones</strong>
+                  <small class="text-muted">{{ row.execution.milestones_completed }}/{{ row.execution.milestone_count }} completed · {{ row.execution.milestones_overdue }} overdue</small>
+                </div>
+                {% for milestone in row.execution.milestones %}
+                  <div class="border-top py-2">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                      <div><strong>{{ milestone.title }}</strong>
+                        <div class="small text-muted">{{ milestone.description }}{% if milestone.due_date %} · Due {{ milestone.due_date|date:"d M Y" }}{% endif %}</div>
+                        {% if milestone.status == "COMPLETED" and milestone.completion_note %}
+                          <div class="small text-success mt-1">Completed: {{ milestone.completion_note }}</div>
+                        {% endif %}
+                        {% if milestone.evidence_reference %}<div class="small text-muted">Evidence: {{ milestone.evidence_reference }}</div>{% endif %}
+                      </div>
+                      <span class="badge {% if milestone.status == 'COMPLETED' %}bg-success{% elif milestone.status == 'CANCELLED' %}bg-secondary{% elif milestone.due_date and milestone.due_date < today %}bg-danger{% else %}bg-light text-dark{% endif %}">{{ milestone.get_status_display }}</span>
+                    </div>
+                    {% if milestone.status != "COMPLETED" and milestone.status != "CANCELLED" %}
+                      <form method="post" action="{% url 'ai_engine:update_school_improvement_milestone' plan.id milestone.id %}" class="row g-2 mt-1">
+                        {% csrf_token %}
+                        <div class="col-md-3"><select class="form-select form-select-sm" name="status"><option value="PENDING" {% if milestone.status == "PENDING" %}selected{% endif %}>Pending</option><option value="IN_PROGRESS" {% if milestone.status == "IN_PROGRESS" %}selected{% endif %}>In progress</option><option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option></select></div>
+                        <div class="col-md-4"><input class="form-control form-control-sm" name="completion_note" placeholder="Completion note (required to complete)"></div>
+                        <div class="col-md-3"><input class="form-control form-control-sm" name="evidence_reference" placeholder="Evidence reference"></div>
+                        <div class="col-md-2"><button class="btn btn-sm btn-outline-primary w-100" type="submit">Update</button></div>
+                      </form>
+                    {% endif %}
+                  </div>
+                {% empty %}
+                  <p class="small text-muted mb-2">No milestones have been added.</p>
+                {% endfor %}
+                <form method="post" action="{% url 'ai_engine:add_school_improvement_milestone' plan.id %}" class="row g-2 mt-2">
+                  {% csrf_token %}
+                  <div class="col-md-5"><input class="form-control form-control-sm" name="title" maxlength="220" placeholder="New milestone title" required></div>
+                  <div class="col-md-3"><input class="form-control form-control-sm" type="date" name="due_date" aria-label="Milestone due date"></div>
+                  <div class="col-md-4"><input class="form-control form-control-sm" name="description" placeholder="Activity / expected evidence"></div>
+                  <div class="col-12"><button class="btn btn-sm btn-outline-secondary" type="submit">Add milestone</button></div>
+                </form>
+              </div>
             {% endif %}
             {% if plan.management_action %}
               <form method="post" action="{% url 'ai_engine:update_school_improvement_plan_status' plan.id %}" class="d-flex gap-2">

@@ -10,10 +10,12 @@ from django.views.decorators.http import require_GET, require_POST
 from ai_engine.models import (
     SchoolImprovementPlan,
     SchoolImprovementProgress,
+    SchoolImprovementMilestone,
     SchoolManagementAction,
     SchoolManagementActionUpdate,
 )
 from ai_engine.services.school_improvement_planner import SchoolImprovementPlannerService
+from ai_engine.services.school_improvement_execution import SchoolImprovementExecutionService
 
 
 def _planner_context(request):
@@ -50,13 +52,22 @@ def school_improvement_planner(request):
     plans = (
         SchoolImprovementPlan.objects.filter(school=school, domain__in=domains)
         .select_related("owner", "created_by", "approved_by", "management_action")
-        .prefetch_related("progress_entries")
+        .prefetch_related("progress_entries", "milestones")
         .order_by("-updated_at")
     )
+    execution_data = SchoolImprovementExecutionService.build_dashboard(
+        plans, today=timezone.localdate()
+    )
     plan_rows = []
-    for plan in plans:
-        latest = plan.progress_entries.first()
-        plan_rows.append({"plan": plan, "latest_progress": latest})
+    for row in execution_data["rows"]:
+        plan = row["plan"]
+        progress_items = list(plan.progress_entries.all())
+        latest = progress_items[0] if progress_items else None
+        plan_rows.append({
+            "plan": plan,
+            "latest_progress": latest,
+            "execution": row["execution"],
+        })
 
     try:
         suggestion_data = SchoolImprovementPlannerService.build_suggestions(
@@ -72,12 +83,11 @@ def school_improvement_planner(request):
             "Benchmark suggestions are temporarily unavailable. Existing plans remain accessible."
         )
 
-    plan_summary = {
+    plan_summary = dict(execution_data["summary"])
+    plan_summary.update({
         "total": len(plan_rows),
         "draft": sum(1 for row in plan_rows if row["plan"].status == "DRAFT"),
-        "active": sum(1 for row in plan_rows if row["plan"].status in ("APPROVED", "IN_PROGRESS")),
-        "completed": sum(1 for row in plan_rows if row["plan"].status == "COMPLETED"),
-    }
+    })
     User = get_user_model()
     eligible_assignees = User.objects.filter(
         school=school, is_active=True
@@ -405,6 +415,7 @@ def add_school_improvement_progress(request, plan_id):
             progress_percent=progress,
             current_value=current_value,
             update_note=note,
+            evidence_reference=(request.POST.get("evidence_reference") or "").strip()[:500],
             next_step=(request.POST.get("next_step") or "").strip(),
             recorded_by=request.user,
         )
@@ -431,4 +442,86 @@ def add_school_improvement_progress(request, plan_id):
             )
 
     messages.success(request, "Progress evidence recorded and linked action synchronized.")
+    return redirect("ai_engine:school_improvement_planner")
+
+
+@login_required
+@require_POST
+def add_school_improvement_milestone(request, plan_id):
+    """Add a dated milestone to a plan the user is authorized to manage."""
+    school, domains, manageable = _planner_context(request)
+    if not school:
+        from django.http import HttpResponseForbidden
+        return HttpResponseForbidden("Permission denied.")
+    plan = _plan_for_user(request, plan_id, school, domains)
+    from ai_engine.views.management_actions import _can_manage
+    can_manage = _can_manage(request.user, plan.domain, domains)
+    if not can_manage and request.user not in (plan.owner, plan.created_by):
+        from django.http import HttpResponseForbidden
+        return HttpResponseForbidden("You are not authorized to add milestones to this plan.")
+    if plan.status not in {"APPROVED", "IN_PROGRESS", "ON_HOLD"}:
+        messages.error(request, "Milestones can only be added to approved plans.")
+        return redirect("ai_engine:school_improvement_planner")
+
+    title = (request.POST.get("title") or "").strip()
+    if not title:
+        messages.error(request, "Enter a milestone title.")
+        return redirect("ai_engine:school_improvement_planner")
+    due_raw = (request.POST.get("due_date") or "").strip()
+    due_date = parse_date(due_raw) if due_raw else None
+    if due_raw and not due_date:
+        messages.error(request, "Enter a valid milestone due date.")
+        return redirect("ai_engine:school_improvement_planner")
+    SchoolImprovementMilestone.objects.create(
+        plan=plan,
+        title=title[:220],
+        description=(request.POST.get("description") or "").strip(),
+        due_date=due_date,
+        created_by=request.user,
+    )
+    messages.success(request, "Improvement milestone added.")
+    return redirect("ai_engine:school_improvement_planner")
+
+
+@login_required
+@require_POST
+def update_school_improvement_milestone(request, plan_id, milestone_id):
+    """Update milestone state while retaining completion evidence and audit fields."""
+    school, domains, manageable = _planner_context(request)
+    if not school:
+        from django.http import HttpResponseForbidden
+        return HttpResponseForbidden("Permission denied.")
+    plan = _plan_for_user(request, plan_id, school, domains)
+    from ai_engine.views.management_actions import _can_manage
+    can_manage = _can_manage(request.user, plan.domain, domains)
+    if not can_manage and request.user not in (plan.owner, plan.created_by):
+        from django.http import HttpResponseForbidden
+        return HttpResponseForbidden("You are not authorized to update this milestone.")
+
+    milestone = get_object_or_404(SchoolImprovementMilestone, pk=milestone_id, plan=plan)
+    new_status = (request.POST.get("status") or "").upper()
+    allowed = {"PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED"}
+    if new_status not in allowed:
+        messages.error(request, "Choose a valid milestone status.")
+        return redirect("ai_engine:school_improvement_planner")
+    completion_note = (request.POST.get("completion_note") or "").strip()
+    evidence_reference = (request.POST.get("evidence_reference") or "").strip()[:500]
+    if new_status == "COMPLETED" and not completion_note:
+        messages.error(request, "Provide a completion note before completing a milestone.")
+        return redirect("ai_engine:school_improvement_planner")
+
+    milestone.status = new_status
+    milestone.completion_note = completion_note
+    milestone.evidence_reference = evidence_reference
+    if new_status == "COMPLETED":
+        milestone.completed_at = milestone.completed_at or timezone.now()
+        milestone.completed_by = request.user
+    else:
+        milestone.completed_at = None
+        milestone.completed_by = None
+    milestone.save(update_fields=[
+        "status", "completion_note", "evidence_reference",
+        "completed_at", "completed_by", "updated_at",
+    ])
+    messages.success(request, "Milestone updated.")
     return redirect("ai_engine:school_improvement_planner")

@@ -87,6 +87,7 @@ __all__ = [
     'school_improvement_planner', 'create_school_improvement_plan',
     'create_suggested_school_improvement_plans', 'approve_school_improvement_plan',
     'update_school_improvement_plan_status', 'add_school_improvement_progress',
+    'add_school_improvement_milestone', 'update_school_improvement_milestone',
 ]
 
 # Keep the submodule importable as ``ai_engine.views.management_actions``.
@@ -108,4 +109,5 @@ from .school_improvement_planner import (
     school_improvement_planner, create_school_improvement_plan,
     create_suggested_school_improvement_plans, approve_school_improvement_plan,
     update_school_improvement_plan_status, add_school_improvement_progress,
+    add_school_improvement_milestone, update_school_improvement_milestone,
 )

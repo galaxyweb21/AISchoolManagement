@@ -150,6 +150,8 @@ urlpatterns = [
     path('improvement-planner/<uuid:plan_id>/approve/', views.approve_school_improvement_plan, name='approve_school_improvement_plan'),
     path('improvement-planner/<uuid:plan_id>/status/', views.update_school_improvement_plan_status, name='update_school_improvement_plan_status'),
     path('improvement-planner/<uuid:plan_id>/progress/', views.add_school_improvement_progress, name='add_school_improvement_progress'),
+    path('improvement-planner/<uuid:plan_id>/milestones/create/', views.add_school_improvement_milestone, name='add_school_improvement_milestone'),
+    path('improvement-planner/<uuid:plan_id>/milestones/<uuid:milestone_id>/update/', views.update_school_improvement_milestone, name='update_school_improvement_milestone'),
 
     # ============================================================
     # EXPORT ROUTES

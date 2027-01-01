@@ -57,6 +57,7 @@ from .school_data_query_engine import SchoolDataQueryEngine
 from .database_intelligence import SchoolDatabaseIntelligence
 from .full_school_database_intelligence import FullSchoolDatabaseIntelligence
 from .copilot_followup import resolve_follow_up_question
+from .school_improvement_execution import SchoolImprovementExecutionService
 
 logger = logging.getLogger(__name__)
 
@@ -1394,6 +1395,16 @@ into private school records.
                     school
                 )
             )
+
+            # School improvement execution is answered deterministically from
+            # the user's authorized school/domain scope before general AI.
+            improvement_result = SchoolImprovementExecutionService.answer_copilot_question(
+                self.user, school, question
+            )
+            if improvement_result is not None:
+                improvement_result.setdefault("role", self.policy["label"])
+                improvement_result.setdefault("scope", self.policy["scope"])
+                return improvement_result
 
             # V4: comprehensive, deterministic school-database layer.
             # It runs before the older universal/direct engines so broad

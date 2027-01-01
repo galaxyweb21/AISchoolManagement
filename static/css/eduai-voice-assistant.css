@@ -1,0 +1,52 @@
+#eduai-voice-launcher{position:fixed;right:24px;bottom:92px;z-index:2001;width:52px;height:52px;border:0;border-radius:50%;background:var(--eduai-gold,#946B1C);color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.24);display:flex;align-items:center;justify-content:center;font-size:1.2rem}
+#eduai-voice-launcher.is-listening{background:var(--eduai-signal,#2C7A6D);box-shadow:0 0 0 5px rgba(44,122,109,.16),0 8px 28px rgba(0,0,0,.24)}
+#eduai-voice-launcher:focus-visible,#eduai-voice-panel button:focus-visible,#eduai-voice-panel input:focus-visible,#eduai-voice-panel select:focus-visible{outline:3px solid var(--eduai-signal,#2C7A6D);outline-offset:3px}
+#eduai-voice-panel{position:fixed;right:24px;bottom:154px;z-index:2002;width:min(370px,calc(100vw - 32px));max-height:calc(100vh - 180px);overflow:auto;background:var(--bs-body-bg,#fff);color:var(--bs-body-color,#212529);border:1px solid var(--bs-border-color,#dee2e6);border-radius:16px;box-shadow:0 14px 44px rgba(0,0,0,.2);padding:16px}
+#eduai-voice-panel[hidden]{display:none}
+#eduai-voice-panel .eduai-voice-status{font-size:.82rem;color:var(--bs-secondary-color,#6c757d);min-height:1.25rem}
+#eduai-voice-panel .eduai-voice-transcript{min-height:48px;max-height:100px;overflow:auto;padding:9px;border-radius:9px;background:var(--bs-tertiary-bg,#f8f9fa);font-size:.88rem;overflow-wrap:anywhere}
+#eduai-voice-panel .eduai-voice-actions{display:flex;gap:8px;align-items:center}
+#eduai-voice-panel .eduai-voice-actions input{min-width:0;flex:1}
+#eduai-voice-panel .eduai-voice-hint{font-size:.74rem;color:var(--bs-secondary-color,#6c757d)}
+@media(max-width:575.98px){#eduai-voice-launcher{right:14px;bottom:82px;width:48px;height:48px}#eduai-voice-panel{right:10px;bottom:140px;max-height:calc(100vh - 160px)}}
+
+/* Patch 30: keep the launcher clear of the Product Guide and improve touch target. */
+#eduai-voice-launcher{right:24px;bottom:96px;width:54px;height:54px;font-size:1.28rem}
+#eduai-voice-panel{bottom:160px}
+@media(max-width:575.98px){#eduai-voice-launcher{right:14px;bottom:86px;width:50px;height:50px}#eduai-voice-panel{bottom:148px}}
+
+
+/* Patch 34: discoverable global voice command help. */
+#eduai-voice-panel .eduai-voice-help[hidden]{display:none}
+#eduai-voice-panel .eduai-voice-help{border-top:1px solid var(--bs-border-color,#dee2e6);padding-top:12px}
+#eduai-voice-panel .eduai-voice-help-group{margin-bottom:12px}
+#eduai-voice-panel .eduai-voice-help-group strong{display:block;font-size:.82rem;margin-bottom:3px}
+#eduai-voice-panel .eduai-voice-help-group p,
+#eduai-voice-panel .eduai-voice-help-note{font-size:.75rem;color:var(--bs-secondary-color,#6c757d);margin-bottom:6px}
+#eduai-voice-panel .eduai-voice-examples{display:flex;flex-wrap:wrap;gap:6px}
+#eduai-voice-panel .eduai-voice-examples button{border:1px solid var(--bs-border-color,#dee2e6);border-radius:999px;background:var(--bs-tertiary-bg,#f8f9fa);color:var(--bs-body-color,#212529);padding:5px 9px;font-size:.74rem;line-height:1.25}
+#eduai-voice-panel .eduai-voice-examples button:hover{border-color:var(--bs-primary,#0d6efd);background:var(--bs-secondary-bg,#e9ecef)}
+#eduai-voice-panel .eduai-voice-examples button:focus-visible{outline:3px solid var(--eduai-signal,#2C7A6D);outline-offset:2px}
+
+
+/* Patch 35: responsive layout for context-aware voice command guidance. */
+@media (max-width: 575.98px) {
+  #eduai-voice-panel { max-width: calc(100vw - 24px); }
+  #eduai-voice-panel .eduai-voice-examples { gap: 5px; }
+  #eduai-voice-panel .eduai-voice-examples button { flex: 1 1 auto; text-align: center; }
+}
+#eduai-voice-panel button:focus-visible,
+#eduai-voice-launcher:focus-visible {
+  outline: 3px solid var(--eduai-signal, #2C7A6D);
+  outline-offset: 3px;
+}
+
+
+/* Patch 39: clear review and confirmation for multi-step read-only voice requests. */
+#eduai-voice-panel .eduai-voice-plan{border:1px solid var(--bs-border-color,#dee2e6);border-radius:10px;padding:10px;background:var(--bs-tertiary-bg,#f8f9fa);font-size:.82rem}
+#eduai-voice-panel .eduai-voice-plan[hidden]{display:none}
+#eduai-voice-panel .eduai-voice-plan-title{font-weight:600;margin-bottom:5px}
+#eduai-voice-panel .eduai-voice-plan ol{margin:0 0 9px;padding-left:1.35rem}
+#eduai-voice-panel .eduai-voice-plan li{overflow-wrap:anywhere;margin-bottom:3px}
+#eduai-voice-panel .eduai-voice-plan-actions{display:flex;flex-wrap:wrap;gap:7px}
+#eduai-voice-panel .eduai-voice-plan button:focus-visible{outline:3px solid var(--eduai-signal,#2C7A6D);outline-offset:2px}

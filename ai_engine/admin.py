@@ -338,3 +338,14 @@ class SchoolManagementActionUpdateAdmin(admin.ModelAdmin):
         return False
 
 
+
+
+@admin.register(SchoolImprovementMilestone)
+class SchoolImprovementMilestoneAdmin(admin.ModelAdmin):
+    list_display = ("title", "plan", "due_date", "status", "completed_at")
+    list_filter = ("status", "plan__school", "due_date")
+    search_fields = ("title", "plan__title", "completion_note")
+    readonly_fields = ("id", "created_at", "updated_at", "completed_at", "completed_by")
+
+    def has_delete_permission(self, request, obj=None):
+        return False

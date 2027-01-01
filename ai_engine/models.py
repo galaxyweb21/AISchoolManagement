@@ -1145,6 +1145,7 @@ class SchoolImprovementProgress(models.Model):
     progress_percent = models.PositiveSmallIntegerField()
     current_value = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     update_note = models.TextField()
+    evidence_reference = models.CharField(max_length=500, blank=True, default="")
     next_step = models.TextField(blank=True, default="")
     recorded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
@@ -1160,3 +1161,46 @@ class SchoolImprovementProgress(models.Model):
 
     def __str__(self):
         return "{} - {}%".format(self.plan.title, self.progress_percent)
+
+
+class SchoolImprovementMilestone(models.Model):
+    """A dated, auditable execution milestone belonging to an improvement plan."""
+
+    STATUS_CHOICES = (
+        ("PENDING", "Pending"),
+        ("IN_PROGRESS", "In progress"),
+        ("COMPLETED", "Completed"),
+        ("CANCELLED", "Cancelled"),
+    )
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plan = models.ForeignKey(
+        SchoolImprovementPlan, on_delete=models.CASCADE, related_name="milestones"
+    )
+    title = models.CharField(max_length=220)
+    description = models.TextField(blank=True, default="")
+    due_date = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default="PENDING")
+    completion_note = models.TextField(blank=True, default="")
+    evidence_reference = models.CharField(max_length=500, blank=True, default="")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="created_school_improvement_milestones",
+    )
+    completed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="completed_school_improvement_milestones",
+    )
+    completed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("due_date", "created_at")
+        indexes = [
+            models.Index(fields=("plan", "status"), name="sip_mile_plan_status_idx"),
+            models.Index(fields=("due_date", "status"), name="sip_mile_due_status_idx"),
+        ]
+
+    def __str__(self):
+        return "{} - {}".format(self.plan.title, self.title)
