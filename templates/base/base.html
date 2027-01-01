@@ -320,7 +320,7 @@
     </style>
     <!-- EduAI premium application shell refinements -->
     <link rel="stylesheet" href="{% static 'css/eduai-shell.css' %}?v=2.0">
-    <link rel="stylesheet" href="{% static 'css/eduai-voice-assistant.css' %}?v=2.0">
+    <link rel="stylesheet" href="{% static 'css/eduai-voice-assistant.css' %}?v=2.4">
 </head>
 
 <body data-eduai-role="{{ request.user.role|default:'USER' }}">
@@ -508,7 +508,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
     {% block extra_js %}{% endblock %}
     <script src="{% static 'pwa/install.js' %}?v=1.1" defer></script>
-    <script src="{% static 'js/eduai-voice-assistant.js' %}?v=2.0" defer></script>
+    <script src="{% static 'js/eduai-voice-assistant.js' %}?v=2.4" defer></script>
 
     <!-- Client-side table pagination is opt-in only. Server-side pagination is the default. -->
     <script>

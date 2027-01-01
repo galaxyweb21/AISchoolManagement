@@ -50,3 +50,7 @@
 #eduai-voice-panel .eduai-voice-plan li{overflow-wrap:anywhere;margin-bottom:3px}
 #eduai-voice-panel .eduai-voice-plan-actions{display:flex;flex-wrap:wrap;gap:7px}
 #eduai-voice-panel .eduai-voice-plan button:focus-visible{outline:3px solid var(--eduai-signal,#2C7A6D);outline-offset:2px}
+
+
+/* Patch 40: clear visual distinction for contextual follow-up examples. */
+#eduai-voice-panel #eduai-voice-command::placeholder { color: var(--bs-secondary-color,#6c757d); opacity: .9; }

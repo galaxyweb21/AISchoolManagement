@@ -127,6 +127,7 @@
   function submitControl(el) {
     var form=el && el.closest('form');
     if(!form){setStatus('I updated the control, but could not find a form to apply it.');return false;}
+    resultBatchCursor=null;
     if(typeof form.requestSubmit==='function') form.requestSubmit(); else form.submit();
     return true;
   }
@@ -190,6 +191,9 @@
       var clarify='I found more than one possible search field. Please use the search field in the '+type+' list, then ask me to read the selected record.';
       setStatus(clarify); speak(clarify); return false;
     }
+    // Keep only the entity category and list path for safe follow-ups. Never persist
+    // the searched name, selected row text, or any student/parent/staff record data.
+    saveVoiceContext(type);
     var input=candidates[0]; input.focus(); input.value=name;
     input.dispatchEvent(new Event('input',{bubbles:true}));
     input.dispatchEvent(new Event('change',{bubbles:true}));
@@ -202,6 +206,58 @@
       setStatus(review); speak(review);
     }
     return true;
+  }
+
+  // Patch 40: tab-scoped conversational context. Only the entity category and
+  // current list path are retained; names and record contents are never stored.
+  var VOICE_CONTEXT_KEY = 'eduaiVoiceContext';
+  var entityPageAliases = {
+    student: /student|learner|pupil/,
+    staff: /staff|employee|human resource/,
+    teacher: /teacher|educator|faculty/,
+    parent: /parent|guardian/
+  };
+  function saveVoiceContext(type) {
+    try {
+      sessionStorage.setItem(VOICE_CONTEXT_KEY, JSON.stringify({
+        entityType: type,
+        pathname: location.pathname,
+        savedAt: Date.now()
+      }));
+    } catch (e) { /* Context is optional; core commands must still work. */ }
+  }
+  function getVoiceContext() {
+    try {
+      var value = JSON.parse(sessionStorage.getItem(VOICE_CONTEXT_KEY) || 'null');
+      if (!value || !entityPageAliases[value.entityType] || value.pathname !== location.pathname) return null;
+      var page = norm(currentPageTitle() + ' ' + location.pathname);
+      if (!entityPageAliases[value.entityType].test(page)) return null;
+      return value;
+    } catch (e) { return null; }
+  }
+  function clearVoiceContext() {
+    try { sessionStorage.removeItem(VOICE_CONTEXT_KEY); } catch (e) {}
+  }
+  function promptForAnotherEntity(type) {
+    var label = type === 'staff' ? 'staff member' : type;
+    var message = 'Which ' + label + ' would you like me to find? Please say or type the new name.';
+    setStatus(message);
+    var input = document.getElementById('eduai-voice-command');
+    if (input) { input.placeholder = 'Enter the new ' + label + ' name'; input.focus(); }
+    speak(message);
+    return true;
+  }
+  function goToPreviousResult() {
+    var referrer = document.referrer;
+    var sameOrigin = false;
+    try { sameOrigin = !!referrer && new URL(referrer, location.href).origin === location.origin; } catch (e) {}
+    if (sameOrigin && history.length > 1) {
+      setStatus('Returning to the previous page in this tab. I will not open or select a record automatically.');
+      history.back();
+      return true;
+    }
+    var message = 'A previous same-site result page is not available in this tab history. Use the current list search or browser history controls.';
+    setStatus(message); speak(message); return false;
   }
 
   function applyFilter(field,value) {
@@ -263,7 +319,7 @@
       });
     });
     candidates=Array.from(new Set(candidates));
-    if(candidates.length===1){candidates[0].click();return true;}
+    if(candidates.length===1){resultBatchCursor=null;candidates[0].click();return true;}
     if(candidates.length>1){
       setStatus('I found multiple '+direction+' page controls. Please use the page controls directly.');
       speak('I found more than one matching page control.');return false;
@@ -359,9 +415,272 @@
     setStatus('Reading the selected record summary. Sensitive columns are omitted.');
     speak(('Selected record. '+values.slice(0,8).join('. ')).slice(0,650)); return true;
   }
+
+  // Patch 41: understand the visible results on the current list page.
+  // This is read-only: it never clicks, selects, or opens a result.
+  function visibleResultRows() {
+    var rows=Array.prototype.slice.call(document.querySelectorAll(
+      'table tbody tr, [role="rowgroup"] [role="row"], [data-result-row]'
+    )).filter(function(row) {
+      if (!isVisible(row) || row.closest('thead,[hidden],[aria-hidden="true"]')) return false;
+      if (row.getAttribute('aria-disabled')==='true') return false;
+      var text=norm(row.innerText || row.textContent || '');
+      if (!text || /^(no results|no records|no data|nothing found|loading)/.test(text)) return false;
+      if (row.querySelector('th,[role="columnheader"]') && !row.querySelector('td,[role="cell"],[role="gridcell"]')) return false;
+      return true;
+    });
+    return rows.filter(function(row,index) {
+      return rows.indexOf(row)===index && !row.querySelector('tr [data-result-row]');
+    });
+  }
+  function safeResultSummary(row) {
+    var cells=Array.prototype.slice.call(row.querySelectorAll('th,td,[role="cell"],[role="gridcell"]'));
+    var table=row.closest('table,[role="grid"]'), headers=[];
+    if (table) {
+      var headerRow=table.querySelector('thead tr,[role="rowgroup"] [role="row"]');
+      if (headerRow) headers=Array.prototype.slice.call(headerRow.querySelectorAll('th,[role="columnheader"]')).map(function(h){return norm(h.innerText||h.textContent);});
+    }
+    var blocked=/password|secret|token|phone|mobile|email|address|date of birth|birth|medical|health|diagnos|allerg|guardian contact|emergency contact|account number|bank|salary|fee balance|payment detail|password|credential/i;
+    var values=[];
+    cells.forEach(function(cell,index) {
+      var label=headers[index]||norm(cell.getAttribute('data-label')||'');
+      if (blocked.test(label) || cell.querySelector('input[type="password"]')) return;
+      var value=String(cell.innerText||cell.textContent||'').replace(/\s+/g,' ').trim();
+      if (!value || /^(select|view|edit|delete|actions?|more)$/i.test(value)) return;
+      if (value.length>90) value=value.slice(0,90);
+      values.push((label ? label+': ' : '')+value);
+    });
+    return values.slice(0,6).join('. ').slice(0,420);
+  }
+
+  // Patch 42: read-only filtering and side-by-side comparison of safe visible result summaries.
+  function resultOrdinalIndex(value) {
+    var v=String(value||'').toLowerCase();
+    if (/^(first|1st)$/.test(v)) return 0;
+    if (/^(second|2nd)$/.test(v)) return 1;
+    if (/^(third|3rd)$/.test(v)) return 2;
+    if (/^(fourth|4th)$/.test(v)) return 3;
+    if (/^(fifth|5th)$/.test(v)) return 4;
+    var n=parseInt(v.replace(/\D/g,''),10);
+    return isFinite(n) && n>0 ? n-1 : -1;
+  }
+  function resultFilteringAndComparison(command) {
+    var c=norm(command), rows=visibleResultRows();
+    var compare=c.match(/^(?:compare|contrast) (?:the )?(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|result(?: number)? \d+) (?:and|with|to) (?:the )?(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|result(?: number)? \d+)$/);
+    var filter=c.match(/^(?:filter results by|show matching results for|which results match|find results containing|narrow results to) (.+)$/);
+    if (!compare && !filter) return false;
+    if (!rows.length) {
+      var empty='I cannot identify visible results on this page. Open the relevant list first.';
+      setStatus(empty); speak(empty); return true;
+    }
+    if (compare) {
+      var a=resultOrdinalIndex(compare[1]), b=resultOrdinalIndex(compare[2]);
+      if (a<0 || b<0 || a===b || a>=rows.length || b>=rows.length) {
+        var invalid='Please name two different result numbers that are currently visible. There are '+rows.length+' visible results.';
+        setStatus(invalid); speak(invalid); return true;
+      }
+      var left=safeResultSummary(rows[a])||'No readable non-sensitive details are available.';
+      var right=safeResultSummary(rows[b])||'No readable non-sensitive details are available.';
+      var comparison='Read-only comparison. Result '+(a+1)+': '+left+'. Result '+(b+1)+': '+right+'. I have not opened, selected, or changed either record.';
+      setStatus('Compared visible results '+(a+1)+' and '+(b+1)+' using non-sensitive fields only.');
+      speak(comparison.slice(0,1100)); return true;
+    }
+    var term=norm(filter[1]);
+    if (!term || term.length<2) {
+      var clarify='Please provide at least two characters to filter the visible result summaries.';
+      setStatus(clarify); speak(clarify); return true;
+    }
+    var matches=rows.filter(function(row) {
+      return norm(safeResultSummary(row)).indexOf(term)>=0;
+    });
+    if (!matches.length) {
+      var none='No visible results matched '+filter[1]+' in the readable, non-sensitive fields.';
+      setStatus(none); speak(none); return true;
+    }
+    var descriptions=matches.slice(0,5).map(function(row) {
+      return 'Result '+(rows.indexOf(row)+1)+'. '+(safeResultSummary(row)||'No readable non-sensitive details are available.');
+    });
+    var output=matches.length+' of '+rows.length+' visible results matched '+filter[1]+'. '+descriptions.join(' ');
+    if (matches.length>5) output+=' I read the first five matches only.';
+    output+=' This is a spoken, read-only filter; the page results have not been changed.';
+    setStatus('Found '+matches.length+' matching visible result summaries. The page itself was not modified.');
+    speak(output.slice(0,1400)); return true;
+  }
+
+
+  // Patch 43: read visible results in short, repeatable batches.
+  // The cursor is memory-only and holds DOM references, never names or row text.
+  var resultBatchCursor = null;
+  function readVisibleResultBatch(command) {
+    var c=norm(command);
+    var restart=/^(?:restart reading results|read results from the beginning|start reading results)$/.test(c);
+    var remaining=/^(?:read remaining results|read the remaining results|continue reading results)$/.test(c);
+    var next=c.match(/^(?:read|show me|show) (?:the )?next (one|two|three|four|five|[1-5]) results?$/);
+    if (!restart && !remaining && !next) return false;
+    var rows=visibleResultRows();
+    if (!rows.length) {
+      resultBatchCursor=null;
+      var empty='I cannot identify visible results on this page. Open the relevant list first.';
+      setStatus(empty); speak(empty); return true;
+    }
+    if (restart || !resultBatchCursor || resultBatchCursor.pathname!==location.pathname ||
+        resultBatchCursor.firstRow!==rows[0] || resultBatchCursor.total!==rows.length) {
+      resultBatchCursor={pathname:location.pathname,firstRow:rows[0],total:rows.length,nextIndex:0};
+    }
+    var count=5;
+    if (next) {
+      var words={one:1,two:2,three:3,four:4,five:5};
+      count=words[next[1]]||parseInt(next[1],10)||5;
+    }
+    var start=resultBatchCursor.nextIndex;
+    if (start>=rows.length) {
+      var done='You have reached the end of the '+rows.length+' visible results on this page. Use the page controls to move to another page.';
+      setStatus(done); speak(done); return true;
+    }
+    var end=Math.min(rows.length,start+count);
+    var lines=[];
+    for (var i=start;i<end;i++) {
+      lines.push('Result '+(i+1)+'. '+(safeResultSummary(rows[i])||'No readable non-sensitive details are available.'));
+    }
+    resultBatchCursor.nextIndex=end;
+    var message='Reading visible results '+(start+1)+' through '+end+' of '+rows.length+'. '+lines.join(' ');
+    if (end<rows.length) message+=' Say “read next five results” or “read remaining results” to continue.';
+    else message+=' That is the end of the visible results on this page.';
+    setStatus('Read visible results '+(start+1)+' through '+end+'. No record was opened or selected.');
+    speak(message.slice(0,1450));
+    return true;
+  }
+
+  function paginationContainers() {
+    return Array.prototype.slice.call(document.querySelectorAll(
+      '.pagination,.dataTables_paginate,nav[aria-label],[role="navigation"]'
+    )).filter(function(el) {
+      if (!isVisible(el)) return false;
+      if (el.matches('.pagination,.dataTables_paginate')) return true;
+      var label=norm((el.getAttribute('aria-label')||'')+' '+(el.getAttribute('role')||''));
+      return /pagination|page navigation|pagination navigation/.test(label);
+    });
+  }
+  function spokenPageNumber(value) {
+    var v=norm(value), words={one:1,first:1,two:2,second:2,three:3,third:3,four:4,fourth:4,five:5,fifth:5,
+      six:6,sixth:6,seven:7,seventh:7,eight:8,eighth:8,nine:9,ninth:9,ten:10,tenth:10};
+    return words[v]||(/^\d+$/.test(v)?parseInt(v,10):0);
+  }
+  function goToSpecificPage(target) {
+    var containers=paginationContainers(), controls=[];
+    if (!containers.length) {
+      setStatus('I cannot find a clearly identified pagination control on this page. Please use the page controls directly.');
+      speak('I could not identify a safe page navigation control.'); return true;
+    }
+    containers.forEach(function(parent) {
+      Array.prototype.forEach.call(parent.querySelectorAll('a[href],button,[role="button"]'),function(el) {
+        if (!isVisible(el) || el.disabled || el.getAttribute('aria-disabled')==='true' ||
+            el.closest('.disabled,[aria-disabled="true"]')) return;
+        var text=norm(el.innerText||el.textContent||'');
+        var aria=norm(el.getAttribute('aria-label')||'');
+        var title=norm(el.getAttribute('title')||'');
+        var current=el.getAttribute('aria-current')==='page' || el.classList.contains('active') ||
+          !!el.closest('.active,.current,[aria-current="page"]');
+        var matches=false;
+        if (target==='first') matches=/^(first|first page|«|« first)$/.test(text) ||
+          /^(first|first page|go to first page)$/.test(aria+' '+title);
+        else if (target==='last') matches=/^(last|last page|»|last »)$/.test(text) ||
+          /^(last|last page|go to last page)$/.test(aria+' '+title);
+        else {
+          var n=spokenPageNumber(target);
+          matches=text===String(n) || aria===('page '+n) || title===('page '+n);
+        }
+        if (matches) controls.push({element:el,current:current});
+      });
+    });
+    controls=controls.filter(function(item,index){return controls.findIndex(function(other){return other.element===item.element;})===index;});
+    if (controls.length===1 && controls[0].current) {
+      var already='You are already on page '+(target==='first'?'one':target==='last'?'last':target)+'.';
+      setStatus(already); speak(already); return true;
+    }
+    if (controls.length!==1) {
+      var message=controls.length>1
+        ? 'I found multiple matching page controls. Please choose the page directly.'
+        : 'I could not find one unique, enabled control for that page. Please use the page controls directly.';
+      setStatus(message); speak(message); return true;
+    }
+    controls[0].element.click();
+    resultBatchCursor=null;
+    setStatus('Moving to the requested page.'); return true;
+  }
+  function handleResultNavigation(command) {
+    var c=norm(command);
+    if (/^(?:go to|return to|jump to|scroll to) (?:the )?first result$/.test(c)) {
+      var firstRows=visibleResultRows();
+      if (!firstRows.length) {
+        setStatus('I cannot identify a visible first result on this page.');
+        speak('I cannot identify a visible first result on this page.');
+      } else {
+        firstRows[0].scrollIntoView({behavior:'smooth',block:'center'});
+        setStatus('Moved the page view to the first visible result. No record was opened or selected.');
+        speak('Moved to the first visible result. I did not open or select it.');
+      }
+      return true;
+    }
+    var m=c.match(/^(?:go to|open|show) page (one|two|three|four|five|six|seven|eight|nine|ten|\d+)$/);
+    if (m) { var n=spokenPageNumber(m[1]); if(n<1){setStatus('Please specify a valid page number.');return true;} return goToSpecificPage(String(n)); }
+    if (/^(?:go to|return to|back to|show) (?:the )?first page$/.test(c)) return goToSpecificPage('first');
+    if (/^(?:go to|show) (?:the )?last page$/.test(c)) return goToSpecificPage('last');
+    return false;
+  }
+
+  function resultAwareness(command) {
+    var c=norm(command), rows=visibleResultRows();
+    if (/^(how many results|count results|count records|how many records|what results are shown|summarize search results|result summary)$/.test(c)) {
+      var message=rows.length ? 'There are '+rows.length+' visible results on this page.' : 'I cannot identify any visible result rows on this page.';
+      setStatus(message); speak(message); return true;
+    }
+    var all=/^(read results|read the results|summarize results|read search results)$/.test(c);
+    var match=c.match(/^(?:read|describe|summarize|tell me about|repeat) (?:the )?(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|result(?: number)? \d+|result \d+)(?: again)?$/);
+    var named=c.match(/^(?:find|identify|read|which is) (?:the )?result (?:for|named|called) (.+)$/);
+    if (!all && !match && !named) return false;
+    if (!rows.length) {
+      var none='I cannot identify visible result rows here. Please open the relevant list or search page first.';
+      setStatus(none); speak(none); return true;
+    }
+    var selected=[];
+    if (all) selected=rows.slice(0,3);
+    else if (named) {
+      var term=norm(named[1]);
+      selected=rows.filter(function(row){return norm(row.innerText||row.textContent||'').indexOf(term)>=0;});
+      if (selected.length>1) {
+        var ambiguous='I found '+selected.length+' visible results matching '+named[1]+'. Please ask for the first, second, or another numbered result.';
+        setStatus(ambiguous); speak(ambiguous); return true;
+      }
+    } else {
+      var ord=match[1], index=/^(first|1st)$/.test(ord)?0:/^(second|2nd)$/.test(ord)?1:/^(third|3rd)$/.test(ord)?2:/^(fourth|4th)$/.test(ord)?3:/^(fifth|5th)$/.test(ord)?4:Math.max(0,parseInt(ord.replace(/\D/g,''),10)-1);
+      if (index>=rows.length) {
+        var out='There are only '+rows.length+' visible results on this page.';
+        setStatus(out); speak(out); return true;
+      }
+      selected=[rows[index]];
+    }
+    if (!selected.length) {
+      var noMatch='I could not find a visible result matching '+named[1]+'.';
+      setStatus(noMatch); speak(noMatch); return true;
+    }
+    var summaries=selected.map(function(row) {
+      var index=rows.indexOf(row)+1, summary=safeResultSummary(row);
+      return 'Result '+index+'. '+(summary||'No readable non-sensitive details are available.');
+    });
+    var output=(all ? 'Here are the first '+selected.length+' visible results. ' : '')+summaries.join(' ');
+    if (all) resultBatchCursor={pathname:location.pathname,firstRow:rows[0],total:rows.length,nextIndex:selected.length};
+    if (all && rows.length>3) output+=' There are '+rows.length+' visible results in total. Ask for a numbered result or say “read next five results” to hear more.';
+    setStatus('Read-only result summary. No record was opened or selected.');
+    speak(output.slice(0,1100));
+    return true;
+  }
+
   function smartFollowUp() {
     var title=currentPageTitle();
-    var message='On '+title+', you can ask me to read the selected record, read the page summary, search visible fields, apply an available filter, move to the next page, or navigate to another page you can access. I will not choose a record or perform a sensitive change for you.';
+    var context=getVoiceContext();
+    var followup=context ? ' You can say “find another '+(context.entityType==='staff'?'staff member':context.entityType)+'” and then provide a new name, or “go back to previous result”.' : '';
+    var message='On '+title+', you can ask me to read the selected record, read the page summary, search visible fields, apply an available filter, move to the next page, or navigate to another page you can access.'+followup+' I will not choose a record or perform a sensitive change for you.';
     setStatus(message); speak(message); return true;
   }
 
@@ -371,7 +690,7 @@
     var launcher=document.getElementById("eduai-voice-launcher");
     if(panel){panel.hidden=false;if(launcher)launcher.setAttribute("aria-expanded","true");}
     if(help){help.hidden=false;help.setAttribute("aria-expanded","true");}
-    var message="Command help is open. Try open students, search for Ama, filter status active, next page, or scroll to top.";
+    var message="Command help is open. Try open students, count results, read next five results, go to page three, or compare result 1 and result 2.";
     setStatus(message);
     if(announce) speak(message);
   }
@@ -436,7 +755,27 @@
     if (/^(where am i|what page is this|which page am i on|current page|describe this page)$/.test(c)) { explainPageContext(); return; }
     if (/^(read page|read this page|read page summary|summarize this page|page summary|read summary)$/.test(c)) { readPageSummary(); return; }
 
+    if (handleResultNavigation(c)) return;
+    if (readVisibleResultBatch(c)) return;
+    if (resultFilteringAndComparison(c)) return;
+    if (resultAwareness(c)) return;
     if (/^(read selected record|read selected student|read this record|read this student|read selected row|read record summary)$/.test(c)) { readSelectedRecord(); return; }
+    if (/^(find another|find another one|search for another|another one)$/.test(c)) {
+      var priorContext = getVoiceContext();
+      if (priorContext) { promptForAnotherEntity(priorContext.entityType); return; }
+      var noContext = 'Tell me which list you want to search, for example: find student Ama Mensah.';
+      setStatus(noContext); speak(noContext); return;
+    }
+    var anotherMatch = c.match(/^(?:find|search for) another (student|staff member|staff|teacher|parent|guardian)$/);
+    if (anotherMatch) {
+      var anotherType = anotherMatch[1].replace('staff member','staff').replace('guardian','parent');
+      var currentPage = norm(currentPageTitle() + ' ' + location.pathname);
+      if (entityPageAliases[anotherType] && entityPageAliases[anotherType].test(currentPage)) {
+        saveVoiceContext(anotherType); promptForAnotherEntity(anotherType); return;
+      }
+      var wrongPage = 'Please open the ' + anotherType + ' list first. I will not search a different record type.';
+      setStatus(wrongPage); speak(wrongPage); return;
+    }
     var entityMatch=c.match(/^(?:find|search for|look for|identify) (student|staff member|staff|teacher|parent|guardian) (.+)$/);
     if(entityMatch) {
       var entityType=entityMatch[1].replace('staff member','staff').replace('guardian','parent');
@@ -445,6 +784,14 @@
     entityMatch=c.match(/^find (.+) (?:in|among) (students|staff|teachers|parents)$/);
     if(entityMatch) {
       searchEntity(matchText(entityMatch[2]).replace(/s$/,''),entityMatch[1]); return;
+    }
+    var priorEntityContext = getVoiceContext();
+    if (priorEntityContext && /^(?:go back to )?(?:the )?previous result$/.test(c)) { goToPreviousResult(); return; }
+    if (priorEntityContext && /^(?:find|search for) (?:someone else|a different person|another one)$/.test(c)) {
+      promptForAnotherEntity(priorEntityContext.entityType); return;
+    }
+    if (priorEntityContext && /^[a-z0-9][a-z0-9 .'-]{1,78}$/.test(c) && !/^(help|next page|previous page|go back|back|stop listening|stop speaking)$/.test(c)) {
+      searchEntity(priorEntityContext.entityType, raw); return;
     }
     if (/^(what else can i do|what can i do here|suggest commands|smart help|what are my options)$/.test(c)) { smartFollowUp(); return; }    if (/^(show me this student.?s details|open this student.?s details|show this student.?s details)$/.test(c)) {
       var hasStudentContext=/student|learner|pupil/.test(norm(currentPageTitle()+' '+location.pathname));
@@ -456,6 +803,7 @@
     if (/^(stop speaking|be quiet|stop talking)$/.test(c)) {
       if (window.speechSynthesis) window.speechSynthesis.cancel(); setStatus("Speech stopped."); return;
     }
+    if (/^(go back to previous result|back to previous result|previous result|show previous result)$/.test(c)) { goToPreviousResult(); return; }
     if (/^(go back|back|previous page|return to previous page)$/.test(c)) { history.back(); return; }
     if (/^(go forward|forward|next page)$/.test(c)) { history.forward(); return; }
     if (/^(refresh|reload page)$/.test(c)) { location.reload(); return; }
@@ -603,11 +951,14 @@
         '<div class="eduai-voice-help-group"><strong>Lists and page controls</strong><p>Only works when the matching control is visible.</p><div class="eduai-voice-examples"><button type="button" data-voice-command="sort by name ascending">Sort by name ascending</button><button type="button" data-voice-command="next page">Next page</button><button type="button" data-voice-command="previous page">Previous page</button></div></div>'+
         '<div class="eduai-voice-help-group"><strong>Find a person</strong><p>Searches the matching list and never opens a record automatically.</p><div class="eduai-voice-examples"><button type="button" data-voice-command="find student Ama Mensah">Find student Ama Mensah</button><button type="button" data-voice-command="find teacher Kofi Boateng">Find teacher Kofi Boateng</button><button type="button" data-voice-command="find parent Ama Mensah">Find parent Ama Mensah</button></div></div>'+
         '<div class="eduai-voice-help-group"><strong>Understand the current page</strong><p>Read-only assistance based on visible page headings and introductory text.</p><div class="eduai-voice-examples"><button type="button" data-voice-command="where am I">Where am I?</button><button type="button" data-voice-command="read page summary">Read page summary</button><button type="button" data-voice-command="read selected record">Read selected record</button><button type="button" data-voice-command="what else can i do">What else can I do?</button><button type="button" data-voice-command="read page summary then scroll to bottom">Read summary then scroll</button></div></div>'+
+        '<div class="eduai-voice-help-group"><strong>Search result awareness</strong><p>Ask about visible results without opening or selecting a record.</p><div class="eduai-voice-examples"><button type="button" data-voice-command="how many results">Count results</button><button type="button" data-voice-command="read first result">Read first result</button><button type="button" data-voice-command="read second result">Read second result</button><button type="button" data-voice-command="read results">Summarize first results</button><button type="button" data-voice-command="read next five results">Read next five</button><button type="button" data-voice-command="read remaining results">Read remaining</button><button type="button" data-voice-command="go to page three">Go to page three</button><button type="button" data-voice-command="return to first result">First visible result</button><button type="button" data-voice-command="go to first page">First page</button><button type="button" data-voice-command="filter results by active">Filter summaries by active</button><button type="button" data-voice-command="compare first and second">Compare first and second</button></div></div><div class="eduai-voice-help-group"><strong>Conversational follow-ups</strong><p>After searching a person, continue within the same list without repeating the category.</p><div class="eduai-voice-examples"><button type="button" data-voice-command="find another student">Find another student</button><button type="button" data-voice-command="find another">Find another</button><button type="button" data-voice-command="go back to previous result">Previous result</button></div></div>'+
         '<div class="eduai-voice-help-group"><strong>Page movement and voice</strong><div class="eduai-voice-examples"><button type="button" data-voice-command="scroll to top">Scroll to top</button><button type="button" data-voice-command="scroll to bottom">Scroll to bottom</button><button type="button" data-voice-command="stop listening">Stop listening</button><button type="button" data-voice-command="stop speaking">Stop speaking</button></div></div>'+
-        '<p class="eduai-voice-help-note mb-0">Say “help” or “command help” at any time. In wake-word mode, begin with “Hey EduAI”. Navigation is restricted to visible links rendered for your signed-in account. “Where am I?” identifies the current page; “read page summary” reads visible headings and introductory text, not table records. “Read selected record” requires exactly one explicitly selected visible row and omits columns that appear sensitive. “Find student/teacher/parent/staff [name]” searches only the matching list page; it never opens a record automatically. Search, filter, sort and pagination commands require matching controls on the current page. Pagination runs only when one enabled, clearly labelled control matches. Multi-step requests are limited to up to three read-only page actions and require confirmation; searches and navigation must be requested separately.</p>'+
+        '<p class="eduai-voice-help-note mb-0">Say “help” or “command help” at any time. In wake-word mode, begin with “Hey EduAI”. Navigation is restricted to visible links rendered for your signed-in account. “How many results?” counts visible list rows; “read first result” or “read result 2” reads a non-sensitive summary without opening or selecting it. “Read results” summarizes at most the first three visible rows; “read next five results” and “read remaining results” continue through visible rows in short batches. “Go to page three”, “go to first page” and “go to last page” use one unique enabled control in a recognised pagination area. “Filter results by [term]” finds matches in readable, non-sensitive summaries without changing the page; “compare first and second” compares two visible result summaries. “Where am I?” identifies the current page; “read page summary” reads visible headings and introductory text, not table records. “Read selected record” requires exactly one explicitly selected visible row and omits columns that appear sensitive. “Find student/teacher/parent/staff [name]” searches only the matching list page; it never opens a record automatically. Search, filter, sort and pagination commands require matching controls on the current page. Pagination runs only when one enabled, clearly labelled control matches. Multi-step requests are limited to up to three read-only page actions and require confirmation; searches and navigation must be requested separately. After a person search, “find another student” asks for a new name; a name by itself is treated as a new search only while you remain on that same list. “Previous result” uses same-site browser history and never opens a record automatically. Follow-up context stores only the list type and page path in this tab, not names or record details, and is ignored on other pages.</p>'+
       '</div>'+
       '<div class="eduai-voice-hint mt-2">Tip: say “help” for the full command guide. Continuous mode accepts repeated commands; wake mode waits for “Hey EduAI”.</div>';
     document.body.appendChild(launcher); document.body.appendChild(panel);
+    // Discard stale entity context when the current page is not the same list.
+    if (!getVoiceContext()) clearVoiceContext();
     var modeEl=document.getElementById("eduai-voice-mode"), engineEl=document.getElementById("eduai-voice-engine"), langEl=document.getElementById("eduai-voice-language");
     modeEl.value=mode; engineEl.value=engine; langEl.value=language;
     launcher.addEventListener("click",function(){panel.hidden=!panel.hidden;launcher.setAttribute("aria-expanded",String(!panel.hidden));if(!panel.hidden)document.getElementById("eduai-voice-command").focus();});
